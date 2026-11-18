@@ -434,6 +434,10 @@ def refresh_session(session_id: str):
 # ── 6. Raw Data Columns ────────────────────────────────────────────────────────
 
 
+RAW_MAX_COLUMNS = 12
+RAW_MAX_ROWS = 3000
+
+
 @router.get("/{session_id}/raw")
 def get_raw_columns(session_id: str, columns: str = ""):
     df = _get_df(session_id)
@@ -442,11 +446,14 @@ def get_raw_columns(session_id: str, columns: str = ""):
         if columns
         else list(df.columns)
     )
-    cols = [c for c in cols if pd.api.types.is_numeric_dtype(df[c])][:12]
+    cols = [c for c in cols if pd.api.types.is_numeric_dtype(df[c])][:RAW_MAX_COLUMNS]
     result = {}
     for col in cols:
-        vals = df[col].where(df[col].notna(), other=None).tolist()[:3000]
-        result[col] = vals
+        # A float column cannot hold None, so `.where(..., None)` leaves NaN in
+        # place and the JSON guard rejects the whole response. Go through
+        # object dtype so blanks (and infinities) travel as null.
+        finite = df[col].head(RAW_MAX_ROWS).replace([np.inf, -np.inf], np.nan)
+        result[col] = finite.astype(object).where(finite.notna(), None).tolist()
     return result
 
 

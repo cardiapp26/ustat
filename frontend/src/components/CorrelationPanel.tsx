@@ -577,6 +577,7 @@ function MatrixTab({ sessionId, columns, defaultColumns }: { sessionId: string; 
   const [displayMode, setDisplayMode] = usePersistedPanelState<"heatmap" | "splom">("correlation_matrix", "displayMode", "heatmap");
   const [rawData, setRawData] = useState<Record<string, (number | null)[]> | null>(null);
   const [rawLoading, setRawLoading] = useState(false);
+  const [rawError, setRawError] = useState("");
   const [selectedVar, setSelectedVar] = useState<string | null>(null);
 
   const toggle = (c: string) =>
@@ -584,9 +585,15 @@ function MatrixTab({ sessionId, columns, defaultColumns }: { sessionId: string; 
 
   const fetchRaw = (cols: string[]) => {
     setRawLoading(true);
+    setRawError("");
     getRawColumns(sessionId, cols)
       .then((r) => setRawData(r.data))
-      .catch(() => {})
+      .catch((e) => {
+        // Drop the previous columns too: a stale matrix under a new selection
+        // would read as the answer to the question just asked.
+        setRawData(null);
+        setRawError(getErrorDetail(e));
+      })
       .finally(() => setRawLoading(false));
   };
 
@@ -855,6 +862,10 @@ function MatrixTab({ sessionId, columns, defaultColumns }: { sessionId: string; 
             config={{ responsive: true, displayModeBar: false }}
             onClickAnnotation={(e: Readonly<{ annotation?: { text?: string } }>) => setSelectedVar(e?.annotation?.text ?? null)}
           />
+        ) : rawError && !rawLoading ? (
+          <div role="alert" className="flex-1 flex items-center justify-center text-red-600 text-sm text-center px-4">
+            Scatter data could not be loaded: {rawError}
+          </div>
         ) : (
           <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
             {rawLoading ? "Loading scatter data…" : "Matrix computed. Scatter view active."}

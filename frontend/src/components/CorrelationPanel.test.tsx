@@ -352,4 +352,24 @@ describe('CorrelationPanel', () => {
 
     await waitFor(() => expect(screen.getByText('Columns must be numeric')).toBeInTheDocument())
   })
+
+  it('Matrix tab: says why the scatter matrix is empty when its data cannot be loaded', async () => {
+    installSession(numericSession())
+    server.use(
+      http.post('/api/stats/correlation_matrix', () => HttpResponse.json(matrixResponse)),
+      http.get('/api/stats/:sid/raw', () =>
+        HttpResponse.json({ detail: 'Raw columns unavailable' }, { status: 400 }),
+      ),
+    )
+
+    const user = userEvent.setup()
+    render(<CorrelationPanel />)
+    await user.click(screen.getByRole('button', { name: 'Matrix' }))
+    await user.click(screen.getByRole('button', { name: 'Scatter' }))
+    await user.click(screen.getByRole('button', { name: 'Compute Matrix' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Scatter data could not be loaded: Raw columns unavailable')
+    expect(screen.queryByText('Matrix computed. Scatter view active.')).not.toBeInTheDocument()
+  })
 })
