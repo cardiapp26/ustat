@@ -1,7 +1,7 @@
 # Alpar karşılaştırma raporu: uygulama durumu
 
 Kaynak: `ALPAR_KITAP_KARSILASTIRMA_RAPORU.md`. Tarih: 2026-10-05.
-Çalışma yetkisi: kod değiştirme ve yerel doğrulama. Commit veya yayın yapılmadı.
+Çalışma yetkisi: kod değiştirme ve yerel doğrulama.
 
 ## Tamamlanan ek kapsam
 
@@ -24,7 +24,7 @@ Kaynak: `ALPAR_KITAP_KARSILASTIRMA_RAPORU.md`. Tarih: 2026-10-05.
 Önceki kapsamda standartlaştırılmış regresyon β, sıra istatistikleri, fark GA'ları,
 Yates/RR, çok gözlemcili ICC seçenekleri ve Durbin-Watson da eklendi.
 
-## İncelemeye hazır, kural istisnası bekleyen katsayılar
+## Sınırlı kural istisnasıyla tamamlanan katsayılar
 
 Gamma türetimi, split-half Spearman-Brown/Guttman ve KR-21 için belgelenmiş
 formüllerle çalışan kod hazırlandı. Gamma, R `DescTools`; alfa, R `psych`;
@@ -32,8 +32,9 @@ post-hoc sonuçları, R `DescTools::ScheffeTest` ve `pairwise.t.test` ile
 karşılaştırıldı. KR-20, 0/1 maddelerde ham alfayla aynı katsayı olarak sunulur.
 
 `AGENTS.md` yeni istatistiklerin doğrudan kütüphane işlevine eşlenmesini
-gerektiriyor. Bu katsayılardaki sınırlı formül istisnası kullanıcıya soruldu;
-yanıt gelmeden politika açısından tamamlandı sayılmaz.
+gerektiriyor. Kullanıcının 2026-11-01 tarihli “go” yanıtıyla Gamma,
+split-half Spearman-Brown/Guttman ve KR-21 için sınırlı formül istisnası
+onaylandı. İstisna diğer istatistiklere genişletilmez.
 
 ## Kullanım sınırları
 
@@ -56,7 +57,10 @@ Bu maddeler raporda eksik olarak kalır.
 
 ## Doğrulama
 
-Son tam backend koşusunda 2271 test; tam frontend koşusunda 1041 test geçti.
+2026-10-05 tarihli tam backend koşusunda 2271 test; tam frontend koşusunda 1041 test geçti.
 TypeScript derlemesi temiz; ESLint'te yalnızca önceden mevcut `SubgroupPanel`
 uyarısı var. Üretim derlemesi başarılı; Python wheel ve R bundle kaynak
 kimlikleri yeniden üretildi. `git diff --check` temiz.
+
+2026-11-01: mevcut kodda `tests/test_stats_new_methods.py` yeniden çalıştırıldı,
+14 test geçti. Bu tarihte tam test paketleri yeniden çalıştırılmadı.
