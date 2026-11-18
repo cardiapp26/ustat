@@ -2,9 +2,9 @@ import { useState, useMemo, useRef, useEffect, useLayoutEffect } from "react";
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowLeftToLine, ArrowRightToLine, BookOpen, CalendarDays, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff,
-  Hash, Lightbulb, ListChecks, MapPin, MoveHorizontal, PaintBucket, Pencil, Plus, Replace, Shapes, Snowflake,
-  Tags, Trash2, X,
+  ArrowDownToLine, ArrowLeftRight, ArrowLeftToLine, ArrowRightToLine, ArrowUpToLine, BookOpen, CalendarDays,
+  ClipboardPaste, Copy, CopyMinus, CopyPlus, CornerRightDown, Eraser, Eye, EyeOff, Hash, Lightbulb, ListChecks,
+  MapPin, MoveHorizontal, PaintBucket, Pencil, Plus, Replace, Scissors, Shapes, Snowflake, Tags, Trash2, X,
 } from "lucide-react";
 import { runColumnStructureMutation, useStore } from "../store";
 import type { CaseCondition, ColMeta, Session } from "../store";
@@ -2913,15 +2913,15 @@ function DataTableBody({ session }: { session: Session }) {
           </div>
           <button onClick={() => { clearSelectedCells(); setCellCtx(null); }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            🧹 Clear {selectedCells.size > 1 ? `${selectedCells.size} cells` : "cell"}
+            <Eraser className={MENU_ICON_CLS} /> Clear {selectedCells.size > 1 ? `${selectedCells.size} cells` : "cell"}
           </button>
           <button onClick={() => { copyCells(); setCellCtx(null); }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            📋 Copy {selectedCells.size > 1 ? `${selectedCells.size} cells` : "cell"}
+            <Copy className={MENU_ICON_CLS} /> Copy {selectedCells.size > 1 ? `${selectedCells.size} cells` : "cell"}
           </button>
           <button onClick={() => { void cutCells(); setCellCtx(null); }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            ✂ Cut {selectedCells.size > 1 ? `${selectedCells.size} cells` : "cell"}
+            <Scissors className={MENU_ICON_CLS} /> Cut {selectedCells.size > 1 ? `${selectedCells.size} cells` : "cell"}
           </button>
           <button onClick={async () => {
             setCellCtx(null);
@@ -2931,7 +2931,7 @@ function DataTableBody({ session }: { session: Session }) {
             } catch { /* clipboard denied */ }
           }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            📌 Paste here
+            <ClipboardPaste className={MENU_ICON_CLS} /> Paste here
           </button>
           <div className="border-t border-gray-100 mt-0.5" />
           <button onClick={() => {
@@ -2940,7 +2940,7 @@ function DataTableBody({ session }: { session: Session }) {
             setCellCtx(null);
           }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            🔁 Convert value…
+            <Replace className={MENU_ICON_CLS} /> Convert value…
           </button>
           <button onClick={() => {
             setCellOpFrom(""); setCellOpTo("");
@@ -2948,7 +2948,7 @@ function DataTableBody({ session }: { session: Session }) {
             setCellCtx(null);
           }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            🩹 Fill blanks with…
+            <PaintBucket className={MENU_ICON_CLS} /> Fill blanks with…
           </button>
         </div>
       )}
@@ -3024,22 +3024,19 @@ function DataTableBody({ session }: { session: Session }) {
           <div className="sticky top-0 z-10 bg-white px-3 py-1.5 text-xs text-gray-400 font-medium border-b border-gray-100">Row {rowCtx.idx + 1}</div>
           <button onClick={() => copyRow(rowCtx.idx)}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            📋 Copy row
+            <Copy className={MENU_ICON_CLS} /> Copy row
           </button>
           <div className="border-t border-gray-100 mt-0.5" />
           <button onClick={() => addRow(rowCtx.idx)}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            ⬆️ Insert row above
+            <ArrowUpToLine className={MENU_ICON_CLS} /> Insert row above
           </button>
           <button onClick={() => addRow(rowCtx.idx + 1)}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            ⬇️ Insert row below
+            <ArrowDownToLine className={MENU_ICON_CLS} /> Insert row below
           </button>
-          <div className="border-t border-gray-100 mt-0.5" />
           {/* Bulk tick helpers — range spec uses the displayed gutter numbers */}
-          <div className="px-3 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wide text-gray-400 select-none">
-            Select rows
-          </div>
+          <MenuSection label="Select rows" />
           <div className="px-3 py-1">
             <input
               type="text"
@@ -3060,33 +3057,33 @@ function DataTableBody({ session }: { session: Session }) {
             if (applyRowRangeSpec(rowRangeInput) > 0) setRowCtx(null);
           }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            ✅ Select row range
+            <ListChecks className={MENU_ICON_CLS} /> Select row range
           </button>
           <button onClick={() => {
             tickRowsFromHere(displayRows.findIndex((r) => (r._idx as number) === rowCtx.idx));
             setRowCtx(null);
           }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            ⤵️ Select here → end
+            <CornerRightDown className={MENU_ICON_CLS} /> Select here → end
           </button>
           <button onClick={() => { invertCheckedRows(); setRowCtx(null); }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            🔁 Invert selection
+            <ArrowLeftRight className={MENU_ICON_CLS} /> Invert selection
           </button>
           {checkedRows.size > 0 && (
             <button onClick={() => { clearChecks(); setRowCtx(null); }}
               className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-              ✖️ Clear selection
+              <X className={MENU_ICON_CLS} /> Clear selection
             </button>
           )}
           <div className="border-t border-gray-100 mt-0.5" />
           <button onClick={() => { setRowCtx(null); setShowDedupe(true); }}
             className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-            🧹 Delete duplicates…
+            <CopyMinus className={MENU_ICON_CLS} /> Delete duplicates…
           </button>
           <button onClick={() => deleteRow(rowCtx.idx)}
-            className="w-full text-left px-3 py-1.5 text-xs text-red-500 hover:bg-red-50 flex items-center gap-2">
-            🗑️ Delete row
+            className="w-full text-left px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2">
+            <Trash2 className="w-3.5 h-3.5 shrink-0" /> Delete row
           </button>
         </div>
       )}
