@@ -306,7 +306,6 @@ def gamma_regression(req: GammaRequest):
     family = sm.families.Gamma(link=link_map.get(req.link, sm.families.links.Log()))
     cov_type = GLM_ROBUST_COV if req.robust_se else "nonrobust"
     model = sm.GLM(y, X, family=family).fit(cov_type=cov_type)
-    ci = model.conf_int()
 
     vifs = _compute_vif(X)
     # The Gamma dispersion is estimated from the data, not fixed at 1 as it is

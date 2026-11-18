@@ -3520,11 +3520,8 @@ def km_composite(req: KMCompositeRequest):
     primary-endpoint figure. Curves and log-rank p-values are computed with
     the same lifelines helpers as the main survival panel.
     """
-    from routers.models.cox import (
-        _km_fit_groups,
-        _km_logrank,
-        _drop_invalid_survival_rows,
-    )
+    from routers.models.km import _km_fit_groups, _km_logrank
+    from routers.models.survival_common import _drop_invalid_survival_rows
     from services.impute import apply_imputation
 
     df_full = _get_df(req.session_id)

@@ -12,19 +12,11 @@ import statsmodels.api as sm
 from conftest import make_session
 from lifelines import CoxPHFitter
 
-from routers.models.cox import (
-    CoxRCSRequest,
-    CoxRequest,
-    KMRequest,
-    RCSRequest,
-    SplineTerm,
-    _encode_cox_predictor,
-    _km_step_quantile,
-    cox_rcs,
-    cox_regression,
-    kaplan_meier,
-    rcs_regression,
-)
+from routers.models.cox_ph import CoxRequest, cox_regression
+from routers.models.cox_rcs import CoxRCSRequest, SplineTerm, cox_rcs
+from routers.models.cox_tables import _encode_cox_predictor
+from routers.models.km import KMRequest, _km_step_quantile, kaplan_meier
+from routers.models.rcs import RCSRequest, rcs_regression
 from services.cox_encoding import encode_design
 from services.rcs_basis import harrell_knots, rcs_basis
 
