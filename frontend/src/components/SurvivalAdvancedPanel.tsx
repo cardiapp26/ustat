@@ -110,6 +110,7 @@ interface CoxCoefficient {
 interface CoxResult {
   coefficients?: CoxCoefficient[];
   n?: number;
+  n_events?: number;
   n_analyzed?: number;
   n_excluded?: number;
   concordance?: number;
@@ -127,6 +128,7 @@ interface CoxScanRow {
   hr_ci_high: number | null;
   p: number | null;
   n: number | null;
+  nEvents: number | null;
 }
 
 interface FineGrayCoefficient {
@@ -1615,9 +1617,10 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
           hr_ci_low: coef?.hr_ci_low ?? null,
           hr_ci_high: coef?.hr_ci_high ?? null,
           p: coef?.p ?? null,
-          n: res.data.n ?? null,
+          n: res.data.n_analyzed ?? res.data.n ?? null,
+          nEvents: res.data.n_events ?? null,
         });
-      } catch { results.push({ variable: pred, hr: null, hr_ci_low: null, hr_ci_high: null, p: null, n: null }); }
+      } catch { results.push({ variable: pred, hr: null, hr_ci_low: null, hr_ci_high: null, p: null, n: null, nEvents: null }); }
     }
     results.sort((a, b) => (a.p ?? 1) - (b.p ?? 1));
     setCoxScanResult(results);
@@ -3521,7 +3524,7 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
             <table className="text-xs w-full">
               <thead><tr className="bg-gray-50">
                 <th className="px-3 py-1.5 text-left text-gray-500">Variable</th>
-                <th className="px-3 py-1.5 text-left text-gray-500">N (events)</th>
+                <th className="px-3 py-1.5 text-left text-gray-500">Events / n</th>
                 <th className="px-3 py-1.5 text-left text-gray-500">HR</th>
                 <th className="px-3 py-1.5 text-left text-gray-500">95% CI</th>
                 <th className="px-3 py-1.5 text-left text-gray-500"><i>p</i></th>
@@ -3530,7 +3533,7 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
                 {coxScanResult.map((r, i) => (
                   <tr key={i} className={`border-t border-gray-100 ${r.p !== null && r.p < 0.05 ? "bg-indigo-50" : ""}`}>
                     <td className="px-3 py-1 font-medium text-gray-700">{r.variable}</td>
-                    <td className="px-3 py-1 text-gray-500">{r.n ?? "—"}</td>
+                    <td className="px-3 py-1 text-gray-500">{r.n != null ? `${r.nEvents ?? "?"} / ${r.n}` : "\u2014"}</td>
                     <td className="px-3 py-1 font-semibold text-gray-800">{r.hr != null ? r.hr.toFixed(3) : "—"}</td>
                     <td className="px-3 py-1 text-gray-500">
                       {r.hr_ci_low != null && r.hr_ci_high != null ? `${r.hr_ci_low.toFixed(3)} – ${r.hr_ci_high.toFixed(3)}` : "—"}
@@ -3564,7 +3567,8 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
                 {/* Model summary row */}
                 <tr className="bg-indigo-50 border-b border-indigo-100">
                   <td colSpan={2} className="px-3 py-1.5 text-indigo-700 font-medium">
-                    N (events): <span className="font-bold">{coxResult.n}</span>
+                    n: <span className="font-bold">{coxResult.n_analyzed ?? coxResult.n}</span>
+                    {coxResult.n_events != null && <> · events: <span className="font-bold">{coxResult.n_events}</span></>}
                   </td>
                   <td colSpan={2} className="px-3 py-1.5 text-indigo-700 font-medium">
                     C-index: <span className="font-bold">{coxResult.concordance?.toFixed(4)}</span>
