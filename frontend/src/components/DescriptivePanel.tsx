@@ -1,6 +1,10 @@
 import { analysisDefaultColumns } from "../lib/columnDefaults";
 import { useEffect, useLayoutEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { useElementHeight } from "../hooks/useElementHeight";
+import {
+  SUMMARY_CHART_MAX_HEIGHT, SummaryChartHeightContext, fitSummaryChartHeight, useSummaryChartHeight,
+} from "../lib/summaryChartHeight";
 import {
   useStore,
   paletteOf,
@@ -284,7 +288,6 @@ const BASE_LAYOUT = {
   xaxis: { gridcolor: "#e5e7eb", zerolinecolor: "#d1d5db" },
   yaxis: { gridcolor: "#e5e7eb", zerolinecolor: "#d1d5db" },
 };
-const SUMMARY_CHART_HEIGHT = 360;
 
 // ── One chart fetched from a /charts endpoint for the selected column ───────
 //
@@ -303,6 +306,7 @@ function UnitChart({
   defaultYAxis: string;
   kind: "waffle" | "waterfall";
 }) {
+  const chartHeight = useSummaryChartHeight();
   const themedBase = { ...usePlotLayout(), ...BASE_LAYOUT };
   const showGrid = useStore((s) => s.showGrid);
   const session = useStore((s) => s.session);
@@ -337,7 +341,7 @@ function UnitChart({
         <TitledPlot plotRefOut={ref} storageKey={storageKey}
           data={waffleTraces(d, pal, valueLabels)}
           layout={{
-            ...themedBase, autosize: true, height: SUMMARY_CHART_HEIGHT,
+            ...themedBase, autosize: true, height: chartHeight,
             // A hundred squares is a picture, not a plot: no axes, square cells.
             xaxis: { visible: false },
             yaxis: { visible: false, scaleanchor: "x", scaleratio: 1 },
@@ -360,7 +364,7 @@ function UnitChart({
       <TitledPlot plotRefOut={ref} storageKey={storageKey}
         data={waterfallTraces(d, pal, valueLabels)}
         layout={{
-          ...themedBase, autosize: true, height: SUMMARY_CHART_HEIGHT, bargap: 0.15,
+          ...themedBase, autosize: true, height: chartHeight, bargap: 0.15,
           // One tick per row would be a smear; the rank is the axis.
           xaxis: { ...BASE_LAYOUT.xaxis, showgrid: false, showticklabels: false, ticks: "", title: { text: "Rows, ranked" } },
           yaxis: { ...BASE_LAYOUT.yaxis, showgrid: showGrid, title: { text: defaultYAxis } },
@@ -378,6 +382,7 @@ function UnitChart({
 // ── Main chart for numeric columns ──────────────────────────────────────────
 
 function NumericView({ summary, loadSummary, selected }: { summary: ColumnSummary; loadSummary: (col: string) => void; selected: string }) {
+  const chartHeight = useSummaryChartHeight();
   const themedBase = { ...usePlotLayout(), ...BASE_LAYOUT };
   const chartTab = useStore((s) => s.descriptiveTab);
   const showGrid = useStore((s) => s.showGrid);
@@ -515,7 +520,7 @@ function NumericView({ summary, loadSummary, selected }: { summary: ColumnSummar
         <div className="relative">
         <TitledPlot plotRefOut={histRef} storageKey="desc:hist"
           data={histData}
-          layout={{ ...themedBase, autosize: true, height: SUMMARY_CHART_HEIGHT, bargap: 0.02,
+          layout={{ ...themedBase, autosize: true, height: chartHeight, bargap: 0.02,
             xaxis: { ...BASE_LAYOUT.xaxis, showgrid: showGrid, title: { text: "Value" } },
             yaxis: { ...BASE_LAYOUT.yaxis, showgrid: showGrid, title: { text: "Count" } },
           }}
@@ -535,7 +540,7 @@ function NumericView({ summary, loadSummary, selected }: { summary: ColumnSummar
           layout={{
             ...themedBase,
             autosize: true,
-            height: SUMMARY_CHART_HEIGHT,
+            height: chartHeight,
             yaxis: { ...BASE_LAYOUT.yaxis, showgrid: showGrid, title: { text: "Value" } },
             xaxis: { ...BASE_LAYOUT.xaxis, showticklabels: false, zeroline: false, showgrid: false },
             showlegend: false,
@@ -613,7 +618,7 @@ function NumericView({ summary, loadSummary, selected }: { summary: ColumnSummar
           layout={{
             ...themedBase,
             autosize: true,
-            height: SUMMARY_CHART_HEIGHT,
+            height: chartHeight,
             yaxis: { ...BASE_LAYOUT.yaxis, showgrid: showGrid, title: { text: "Value" } },
             xaxis: { ...BASE_LAYOUT.xaxis, showticklabels: false, zeroline: false, showgrid: false },
             showlegend: false,
@@ -651,7 +656,7 @@ function NumericView({ summary, loadSummary, selected }: { summary: ColumnSummar
         <div className="relative">
         <TitledPlot plotRefOut={qqRef} storageKey="desc:qq"
           data={qqData}
-          layout={{ ...themedBase, autosize: true, height: SUMMARY_CHART_HEIGHT,
+          layout={{ ...themedBase, autosize: true, height: chartHeight,
             xaxis: { ...BASE_LAYOUT.xaxis, showgrid: showGrid, title: { text: "Theoretical quantiles" } },
             yaxis: { ...BASE_LAYOUT.yaxis, showgrid: showGrid, title: { text: "Sample quantiles" } },
           }}
@@ -673,6 +678,7 @@ function NumericView({ summary, loadSummary, selected }: { summary: ColumnSummar
 // ── Main chart for categorical columns ──────────────────────────────────────
 
 function CategoricalView({ summary, selected }: { summary: ColumnSummary; selected: string }) {
+  const chartHeight = useSummaryChartHeight();
   const themedBase = { ...usePlotLayout(), ...BASE_LAYOUT };
   const showGrid = useStore((s) => s.showGrid);
   const chartTab = useStore((s) => s.descriptiveTab);
@@ -739,7 +745,7 @@ function CategoricalView({ summary, selected }: { summary: ColumnSummary; select
           // legend, which automargin does not account for.
           margin: { t: 24, r: 160, b: 24, l: 10 },
           autosize: true,
-          height: SUMMARY_CHART_HEIGHT,
+          height: chartHeight,
           legend: { font: { color: "#374151" }, bgcolor: "transparent" },
         }}
         config={{ responsive: true, displaylogo: false, displayModeBar: false }}
@@ -750,7 +756,7 @@ function CategoricalView({ summary, selected }: { summary: ColumnSummary; select
       />
       <TitledPlot plotRefOut={barRef} storageKey="desc:cat:bar"
         data={barData}
-        layout={{ ...themedBase, autosize: true, height: SUMMARY_CHART_HEIGHT,
+        layout={{ ...themedBase, autosize: true, height: chartHeight,
           xaxis: { ...BASE_LAYOUT.xaxis, showgrid: showGrid, title: { text: "Count" } },
           yaxis: { ...BASE_LAYOUT.yaxis, showgrid: showGrid, automargin: true },
           margin: { ...BASE_LAYOUT.margin, l: 90 },
@@ -764,6 +770,9 @@ function CategoricalView({ summary, selected }: { summary: ColumnSummary; select
     </div>
   );
 }
+
+/** The chart frame never shrinks below this; the area around it scrolls instead. */
+const DIST_FRAME_MIN_HEIGHT = 320;
 
 // ── Scatter view ─────────────────────────────────────────────────────────────
 
@@ -1039,7 +1048,7 @@ function ScatterView({
               layout={{
                 ...themedBase,
                 autosize: true,
-                height: SUMMARY_CHART_HEIGHT,
+                height: SUMMARY_CHART_MAX_HEIGHT,
                 xaxis: { ...BASE_LAYOUT.xaxis, showgrid: showGrid, title: { text: xCol } },
                 yaxis: { ...BASE_LAYOUT.yaxis, showgrid: showGrid, title: { text: yCol } },
                 legend: { font: { color: "#374151", size: 11 }, bgcolor: "rgba(249,250,251,0.9)", bordercolor: "#e5e7eb", borderwidth: 1 },
@@ -1349,6 +1358,11 @@ export default function DescriptivePanel() {
     }
     return 520;
   });
+
+  // The frame is capped to the space left in the column, so the charts inside
+  // are sized from what it actually got, not from the stored preference.
+  const [distFrameRef, distFrameHeight] = useElementHeight<HTMLDivElement>();
+  const summaryChartHeight = fitSummaryChartHeight(distFrameHeight);
 
   const distResizeRef = useRef<{ startX: number; startW: number; startY: number; startH: number; mode: "right" | "bottom" } | null>(null);
 
@@ -2128,15 +2142,21 @@ export default function DescriptivePanel() {
                 )}
 
                 {/* Charts - now inside a 2D resizable box with red drag lines on right + bottom (as requested) */}
-                <div className="p-4">
+                {/* Takes the rest of the column and scrolls: the column itself is
+                    overflow-hidden, so a frame taller than the space left used
+                    to be cut off with its lower edge and resize line out of reach. */}
+                <div className="p-4 flex-1 min-h-0 overflow-auto flex flex-col">
                   <div
-                    className="relative border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden"
-                    style={{ width: `${distPlotW}px`, height: `${distPlotH}px`, maxHeight: "calc(100vh - 240px)", minWidth: 520, minHeight: 320 }}
+                    ref={distFrameRef}
+                    className="relative border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden flex-shrink"
+                    style={{ width: `${distPlotW}px`, height: `${distPlotH}px`, maxWidth: "100%", minHeight: DIST_FRAME_MIN_HEIGHT }}
                   >
                     {/* The actual distribution plot content */}
                     <div className="absolute inset-0 overflow-auto p-4">
-                      {summary.type === "numeric" && <NumericView summary={summary} loadSummary={loadSummary} selected={selected ?? ""} />}
-                      {summary.type === "categorical" && <CategoricalView summary={summary} selected={selected ?? ""} />}
+                      <SummaryChartHeightContext.Provider value={summaryChartHeight}>
+                        {summary.type === "numeric" && <NumericView summary={summary} loadSummary={loadSummary} selected={selected ?? ""} />}
+                        {summary.type === "categorical" && <CategoricalView summary={summary} selected={selected ?? ""} />}
+                      </SummaryChartHeightContext.Provider>
                     </div>
 
                     {/* Right vertical red resize line (drag to change width) */}
@@ -2161,7 +2181,7 @@ export default function DescriptivePanel() {
                     />
                   </div>
 
-                  <div className="text-[10px] text-gray-400 mt-1">
+                  <div className="text-[10px] text-gray-400 mt-1 flex-shrink-0">
                     Drag the red lines on the right and bottom to resize the plot area • Changes are remembered
                   </div>
                 </div>

@@ -102,6 +102,8 @@ function saveStored(key: string | undefined, payload: Record<string, string>): v
   }
 }
 
+const DEFAULT_PLOT_HEIGHT = 440;
+
 export default function TitledPlot({
   data,
   layout,
@@ -123,7 +125,10 @@ export default function TitledPlot({
   const [open,  setOpen]        = useState(false);
   // Resizable figure (like the KM plot). Width 'auto' fills the column.
   const [plotW, setPlotW]       = useState<number | undefined>(undefined);
-  const [plotH, setPlotH]       = useState<number>(typeof layout?.height === "number" ? layout.height : 440);
+  // The caller's height applies until the Height slider is moved, so a chart
+  // sized to its container keeps following it; a hand-set height then stays.
+  const [userPlotH, setPlotH]   = useState<number | null>(null);
+  const plotH = userPlotH ?? (typeof layout?.height === "number" ? layout.height : DEFAULT_PLOT_HEIGHT);
   // Hide chosen labels in the EXPORT only (kept on screen).
   const [hideExport, setHideExport] = useState({ title: false, caption: false, axes: false });
   const localRef = useRef<PlotCaptureHandle | null>(null);
@@ -339,7 +344,7 @@ export default function TitledPlot({
         </label>
         <label className="flex items-center gap-1.5 text-[10px] text-gray-500">
           <span className="font-medium">Height</span>
-          <input type="range" min={260} max={900} step={20} value={plotH}
+          <input type="range" min={200} max={900} step={20} value={plotH}
             onChange={(e) => setPlotH(Number(e.target.value))} className="accent-indigo-500" style={{ width: 110 }} />
           <span className="tabular-nums w-8">{plotH}</span>
         </label>
