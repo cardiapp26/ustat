@@ -7,6 +7,7 @@ import {
   MapPin, MoveHorizontal, PaintBucket, Pencil, Plus, Replace, Scissors, Shapes, Snowflake, Tags, Trash2, X,
 } from "lucide-react";
 import { runColumnStructureMutation, useStore } from "../store";
+import { revealCell, scrollTopForRow } from "../lib/gridScroll";
 import type { CaseCondition, ColMeta, Session } from "../store";
 import api from "../api";
 import { renameColumn, getColumnBadges, selectCases, getGridRows } from "../api";
@@ -1291,11 +1292,28 @@ function DataTableBody({ session }: { session: Session }) {
     const next = { row: rows[nextRow], col: columns[nextCol].name };
     if (extend) selectRange(selAnchor ?? selFocus, next);
     else selectSingleCell(next.row, next.col);
-    requestAnimationFrame(() => {
-      gridRef.current
-        ?.querySelector<HTMLElement>(`[data-grid-row="${next.row}"][data-grid-col="${nextCol}"]`)
-        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    });
+    requestAnimationFrame(() => revealGridCell(next.row, nextRow, nextCol, true));
+  };
+
+  /** Bring a cell out from under the sticky header and frozen columns.
+   *  `displayIndex` is the row's position in the sorted, filtered list. */
+  const revealGridCell = (rowId: number, displayIndex: number, colIdx: number, retry: boolean) => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const headerHeight = container.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+    const cell = container.querySelector<HTMLElement>(`[data-grid-row="${rowId}"][data-grid-col="${colIdx}"]`);
+    if (cell) {
+      revealCell(container, cell, {
+        top: headerHeight,
+        left: frozenLeft(frozenCount),
+        pinnedHorizontally: isFrozenCol(colIdx),
+      });
+      return;
+    }
+    // A jump to a row the virtualised window has not rendered: scroll by
+    // arithmetic, then settle on the real cell once it exists.
+    container.scrollTop = scrollTopForRow(displayIndex, ROW_H, container.scrollTop, container.clientHeight, headerHeight);
+    if (retry) requestAnimationFrame(() => requestAnimationFrame(() => revealGridCell(rowId, displayIndex, colIdx, false)));
   };
 
   const clearSelectedCells = async () => {
