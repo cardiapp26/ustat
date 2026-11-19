@@ -25,6 +25,8 @@ import { useResizableRightCol } from "../hooks/useResizableRightCol";
 import { usePersistedPanelState } from "../hooks/usePersistedPanelState";
 import { useStampedResult } from "../hooks/useStampedResult";
 import type { PlotLayout, PlotCaptureHandle } from "../lib/plotTypes";
+import GeeSection from "./models/GeeSection";
+import StepwiseSection from "./models/StepwiseSection";
 
 // ── Local result interfaces ───────────────────────────────────────────────────
 interface Coefficient {
@@ -1032,25 +1034,37 @@ const SECTIONS = [
   { id: "polynomial", label: "Polynomial / Non-linear" },
   { id: "lmm",        label: "Linear Mixed Model" },
   { id: "glm",        label: "GLM (Gamma / Neg. Binom.)" },
+  { id: "gee",        label: "GEE" },
+  { id: "stepwise",   label: "Stepwise selection" },
   { id: "diag",       label: "Diagnostic Plots" },
 ] as const;
 
 type SectionId = typeof SECTIONS[number]["id"];
 
-export default function VisualModelPanel({ initialModel }: { initialModel?: "gamma" | "negbinom" | "lmm" }) {
+/** A model another screen can ask this panel to open on. */
+export type VisualModelTarget = "gamma" | "negbinom" | "lmm" | "gee" | "stepwise";
+
+function initialSection(target?: VisualModelTarget): SectionId {
+  if (!target) return "polynomial";
+  return target === "gamma" || target === "negbinom" ? "glm" : target;
+}
+
+export default function VisualModelPanel({ initialModel }: { initialModel?: VisualModelTarget }) {
   const session = useStore(s => s.session);
   if (!session) return null;
   return <VisualModelPanelBody session={session} initialModel={initialModel} />;
 }
 
-function VisualModelPanelBody({ session, initialModel }: { session: Session; initialModel?: "gamma" | "negbinom" | "lmm" }) {
+function VisualModelPanelBody({ session, initialModel }: { session: Session; initialModel?: VisualModelTarget }) {
   const numCols = session.columns.filter(c => isNumericKind(c.kind)).map(c => c.name);
   const numericChoices = { numCols, defaultNumCols: analysisDefaultColumns(session, numCols) };
   const allCols = session.columns.map(c => c.name);
   const sid = session.session_id;
 
-  const [active, setActive] = useState<SectionId>(initialModel === "lmm" ? "lmm" : initialModel ? "glm" : "polynomial");
-  const [initialFamily, setInitialFamily] = useState(initialModel === "lmm" ? undefined : initialModel);
+  const [active, setActive] = useState<SectionId>(initialSection(initialModel));
+  const [initialFamily, setInitialFamily] = useState(
+    initialModel === "gamma" || initialModel === "negbinom" ? initialModel : undefined,
+  );
 
   return (
     <div className="space-y-4">
@@ -1069,6 +1083,8 @@ function VisualModelPanelBody({ session, initialModel }: { session: Session; ini
       {active === "polynomial" && <PolynomialSection sessionId={sid} {...numericChoices} />}
       {active === "lmm"        && <LMMSection sessionId={sid} allCols={allCols} defaultNumCols={numericChoices.defaultNumCols} />}
       {active === "glm"        && <GLMSection sessionId={sid} allCols={allCols} {...numericChoices} initialFamily={initialFamily} />}
+      {active === "gee"        && <GeeSection sessionId={sid} allCols={allCols} {...numericChoices} />}
+      {active === "stepwise"   && <StepwiseSection sessionId={sid} allCols={allCols} {...numericChoices} />}
       {active === "diag"       && <DiagnosticsSection sessionId={sid} allCols={allCols} {...numericChoices} />}
     </div>
   );

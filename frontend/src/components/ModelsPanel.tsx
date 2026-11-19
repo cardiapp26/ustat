@@ -354,7 +354,7 @@ export default function ModelsPanel() {
             className="text-left text-xs text-indigo-600 underline"
             onClick={() => { setVisualSubTab("models"); setActiveTab("visual"); }}
           >
-            Negative binomial, Gamma and linear mixed models in Models &amp; Diagnostics
+            Negative binomial, Gamma, linear mixed models, GEE and stepwise selection in Models &amp; Diagnostics
           </button>
           {hasRobustSE && (
             <label className="flex items-center gap-2 cursor-pointer mt-1 pt-2 border-t border-gray-100">

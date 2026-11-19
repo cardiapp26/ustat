@@ -91,9 +91,10 @@ the Data tab by clicking a column's type badge or via the Dictionary modal.)*
 | Analysis | Tab → sub-tab | Needs |
 |----------|---------------|-------|
 | Cronbach's α | Tests → Reliability | ≥2 num items |
-| ICC (intraclass correlation) | Tests → Reliability | ≥2 num rater cols |
-| Fleiss' / Cohen's κ | Tests → Reliability | rater cat cols |
-| Bland-Altman / Deming / Passing-Bablok | (Agreement — via search) | 2 num methods |
+| ICC (intraclass correlation) | Correlation → ICC | ≥2 num rater cols |
+| Cohen's κ (2 raters) | Correlation → Cohen's κ | 2 rater cat cols |
+| Fleiss' κ (3+ raters) | Correlation → Fleiss' κ | ≥2 rater cat cols |
+| Bland-Altman / Deming / Passing-Bablok / Lin's CCC | Correlation → Method comparison | 2 num methods |
 | PCA / Factor analysis | Tests → Factor Analysis | ≥3 num |
 | Bayesian t-test / correlation / regression | Tests → Bayesian Statistics | per test |
 | Gatekeeping (multiplicity, Hochberg/Holm) | Tests → Gatekeeping | a set of p-values |
@@ -118,8 +119,8 @@ the Data tab by clicking a column's type badge or via the Dictionary modal.)*
 | OR table (uni + multivariable) | Models → Regression | binary outcome + predictors |
 | Ordinal logistic (+ **Brant** prop-odds test) | Models → Regression | ordered-cat outcome + predictors |
 | Poisson / Negative binomial / Gamma GLM | Models → Regression | count/positive outcome + predictors |
-| Polynomial / Stepwise selection | Models → Regression | num outcome + predictors |
-| Mixed-effects (LMM) / GEE | Models → Regression | outcome + predictors + cluster id |
+| Polynomial / Stepwise selection | Visual → Models & Diagnostics | outcome + candidate predictors |
+| Mixed-effects (LMM) / GEE | Visual → Models & Diagnostics | outcome + predictors + cluster id |
 | Restricted cubic spline (dose-response) | Models → Restricted Cubic Spline | num predictor + outcome |
 
 ### Survival (time-to-event)
@@ -127,6 +128,7 @@ the Data tab by clicking a column's type badge or via the Dictionary modal.)*
 |----------|---------------|-------|
 | Kaplan-Meier + log-rank | Models → Survival Advanced (Kaplan-Meier) | time num + event 0/1 (+ group) |
 | Cox proportional hazards (+ Schoenfeld) | Models → Survival Advanced (Cox PH) | time + event + predictors |
+| Cox with time-varying covariates | Models → Survival Advanced (Cox time-varying) | long data: id + start + stop + event + covariates |
 | Time-horizon HR forest | Models → Survival Advanced (Time-horizon HR) | time + event + predictor |
 | Landmark analysis | Models → Survival Advanced (Landmark) | time + event + predictors |
 | RMST (restricted mean survival) | Models → Survival Advanced (RMST) | time + event + group |

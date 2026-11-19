@@ -15,6 +15,7 @@ import StaleGuard from "./StaleGuard";
 import { describeStale, filterKey } from "../lib/resultStamp";
 import { staleExportTitle } from "../lib/staleGuard";
 import IntervalCensoredPanel from "./IntervalCensoredPanel";
+import CoxTimeVaryingPanel from "./survival/CoxTimeVaryingPanel";
 import { Tip } from "./Tip";
 import ThreeCol from "./ThreeCol";
 import { fmtP, fmtPubP, warningText } from "../lib/format";
@@ -583,12 +584,13 @@ function CoxUniMultiForest({
 
 // Method registry — drives the left nav + which Section renders on the right.
 type SurvMethod =
-  | "km" | "cox" | "timehorizon" | "landmark" | "rmst"
+  | "km" | "cox" | "coxtv" | "timehorizon" | "landmark" | "rmst"
   | "finegray" | "lwyy" | "evalue" | "intervalcensored" | "frailty" | "multistate";
 
 const SURV_METHODS: { id: SurvMethod; title: string; desc: string }[] = [
   { id: "km",          title: "Kaplan-Meier",        desc: "Survival curves + log-rank" },
   { id: "cox",         title: "Cox PH",              desc: "Hazard ratios" },
+  { id: "coxtv",       title: "Cox time-varying",    desc: "Covariates that change during follow-up" },
   { id: "timehorizon", title: "Time-horizon HR",     desc: "HR by follow-up window → forest" },
   { id: "landmark",    title: "Landmark",            desc: "Conditional on surviving to t" },
   { id: "rmst",        title: "RMST",                desc: "Restricted mean survival time" },
@@ -2390,6 +2392,11 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
       {/* ── Interval-censored ── */}
       {activeMethod === "intervalcensored" && (
         <IntervalCensoredPanel session={session} />
+      )}
+
+      {/* ── Cox with time-varying covariates ── */}
+      {activeMethod === "coxtv" && (
+        <CoxTimeVaryingPanel session={session} />
       )}
 
       {/* ── E-value ── */}

@@ -71,7 +71,7 @@ import SubgroupPanel from "./components/SubgroupPanel";
 import NormalityPanel from "./components/NormalityPanel";
 import CorrelationPanel from "./components/CorrelationPanel";
 import ModelsPanel from "./components/ModelsPanel";
-import VisualModelPanel from "./components/VisualModelPanel";
+import VisualModelPanel, { type VisualModelTarget } from "./components/VisualModelPanel";
 import AddedValuePanel from "./components/AddedValuePanel";
 import InternalValidationPanel from "./components/InternalValidationPanel";
 import CausalPanel from "./components/CausalPanel";
@@ -142,7 +142,6 @@ interface TestEntry {
   visualModel?: VisualModelTarget;
 }
 
-type VisualModelTarget = "gamma" | "negbinom" | "lmm";
 
 const TEST_CATALOG: TestEntry[] = [
   // Hypothesis (Tests tab)
@@ -210,8 +209,8 @@ const TEST_CATALOG: TestEntry[] = [
   { name: "Ordinal Logistic", tab: "models", aliases: ["proportional odds"] },
   { name: "Multinomial Logistic", tab: "models", aliases: ["multinomial", "mnlogit", "polytomous", "nominal outcome", "relative risk ratio", "çok kategorili lojistik"] },
   { name: "Linear Mixed Model (LMM)", tab: "visual", visualModel: "lmm", aliases: ["mixed-effects"] },
-  { name: "GEE", tab: "models", aliases: ["generalized estimating equations"] },
-  { name: "Stepwise selection", tab: "models", aliases: ["forward backward stepwise"] },
+  { name: "GEE", tab: "visual", visualModel: "gee", aliases: ["generalized estimating equations", "population averaged", "clustered"] },
+  { name: "Stepwise selection", tab: "visual", visualModel: "stepwise", aliases: ["forward backward stepwise", "variable selection"] },
   { name: "Random Forest", tab: "models", group: "Machine Learning", aliases: ["rf", "random orman", "ensemble", "ml", "makine öğrenmesi", "predictive"] },
   { name: "Gradient Boosting", tab: "models", group: "Machine Learning", aliases: ["gbm", "boosting", "ml", "predictive", "xgboost"] },
   { name: "Feature importance", tab: "models", group: "Machine Learning", aliases: ["permutation importance", "değişken önemi", "shap"] },
@@ -266,8 +265,12 @@ const TEST_CATALOG: TestEntry[] = [
 
   // Reliability / repeated (lives under tests too)
   { name: "Cronbach’s alpha", tab: "tests", aliases: ["reliability"] },
-  { name: "Fleiss’ kappa", tab: "tests", aliases: ["agreement"] },
-  { name: "ICC", tab: "tests", aliases: ["intraclass correlation"] },
+  { name: "Fleiss’ kappa", tab: "correlation", aliases: ["agreement", "multiple raters", "inter-rater"] },
+  { name: "ICC", tab: "correlation", aliases: ["intraclass correlation"] },
+  { name: "Bland-Altman (method comparison)", tab: "correlation", aliases: ["limits of agreement", "method comparison", "uyum"] },
+  { name: "Deming regression", tab: "correlation", aliases: ["method comparison", "errors in variables"] },
+  { name: "Passing-Bablok regression", tab: "correlation", aliases: ["method comparison", "passing bablok"] },
+  { name: "Lin’s concordance (CCC)", tab: "correlation", aliases: ["concordance correlation", "ccc", "agreement"] },
 
   // Factor Analysis / PCA
   { name: "Principal Component Analysis (PCA)", tab: "tests", aliases: ["pca", "faktör analizi", "scree plot", "loadings", "varimax", "promax"] },
@@ -494,6 +497,8 @@ function ModelsCombo() {
   );
 }
 
+const VISUAL_MODEL_TARGETS: ReadonlySet<string> = new Set<VisualModelTarget>(["gamma", "negbinom", "lmm", "gee", "stepwise"]);
+
 function VisualChartsCombo() {
   const [sub, setSub] = usePersistedPanelState<"models" | "charts" | "subgroup" | "score" | "kmcomposite" | "forest" | "addedvalue">("combo_visual", "sub", "models");
   const [modelHandoff, setModelHandoff] = useState<{ target: VisualModelTarget; key: number }>();
@@ -503,8 +508,8 @@ function VisualChartsCombo() {
   const setVisualSubTab = useStore((s) => s.setVisualSubTab);
   useEffect(() => {
     if (visualSubTab) {
-      if (visualSubTab === "gamma" || visualSubTab === "negbinom" || visualSubTab === "lmm") {
-        setModelHandoff((previous) => ({ target: visualSubTab, key: (previous?.key ?? 0) + 1 }));
+      if (VISUAL_MODEL_TARGETS.has(visualSubTab)) {
+        setModelHandoff((previous) => ({ target: visualSubTab as VisualModelTarget, key: (previous?.key ?? 0) + 1 }));
         setSub("models");
       } else {
         setModelHandoff(undefined);

@@ -24,6 +24,8 @@ import { fmtP } from "../lib/format";
 import { describeStale } from "../lib/resultStamp";
 import { staleExportTitle, useStaleGuard } from "../lib/staleGuard";
 import type { PlotData, PlotCaptureHandle } from "../lib/plotTypes";
+import FleissKappaTab from "./correlation/FleissKappaTab";
+import MethodComparisonTab from "./correlation/MethodComparisonTab";
 
 // Reads the live theme, so a custom palette — whose colours live on the theme
 // rather than in the PALETTES constant — is honoured here too.
@@ -45,7 +47,7 @@ function usePlotBg(): Record<string, unknown> {
   };
 }
 
-const TABS = ["Pairwise", "Partial", "Matrix", "ICC", "Cohen's κ"] as const;
+const TABS = ["Pairwise", "Partial", "Matrix", "ICC", "Cohen's κ", "Fleiss' κ", "Method comparison"] as const;
 type Tab = (typeof TABS)[number];
 
 function sig(p: number) {
@@ -1635,6 +1637,8 @@ function CorrelationPanelBody({ session }: { session: Session }) {
         {activeTab === "Matrix"    && <MatrixTab   sessionId={session.session_id} columns={numColumns} defaultColumns={defaultNumeric} />}
         {activeTab === "ICC"       && <ICCTab      sessionId={session.session_id} columns={numColumns} defaultColumns={defaultNumeric} />}
         {activeTab === "Cohen's κ" && <KappaTab    sessionId={session.session_id} columns={allColumns} defaultColumns={defaultAll} />}
+        {activeTab === "Fleiss' κ" && <FleissKappaTab sessionId={session.session_id} columns={allColumns} />}
+        {activeTab === "Method comparison" && <MethodComparisonTab sessionId={session.session_id} columns={numColumns} defaultColumns={defaultNumeric} />}
       </div>
     </div>
   );

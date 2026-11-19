@@ -55,14 +55,8 @@ advertised in the manual, the help modal or the command palette.
 
 | Feature | Endpoint | Advertised in | Note |
 |---|---|---|---|
-| Stepwise selection | `/api/models/stepwise` | MANUAL.md ("Models, Regression"), HelpModal, command palette | palette entry opens Models, where no stepwise option exists |
-| GEE | `/api/models/gee` | MANUAL.md, HelpModal, command palette | same |
-| Cox time-varying | `/api/models/survival/cox_tv` | HelpModal, command palette | not among the 11 survival methods |
 | Life table | `/api/models/survival/life_table` | earlier test plan | no client function either |
 | Equivalence (TOST) | `/api/stats/tost` | | not in the Hypothesis test list |
-| Fleiss' kappa | `/api/stats/fleiss_kappa` | MANUAL.md ("Tests, Reliability"), command palette | Reliability shows Cronbach only; Correlation shows Cohen only |
-| Deming, Passing-Bablok, concordance | `/api/agreement/deming`, `/passing_bablok`, `/concordance` | MANUAL.md ("Agreement, via search") | no Agreement screen |
-| Bland-Altman (standalone) | `/api/agreement/bland_altman` | MANUAL.md | a Bland-Altman plot does appear inside the ICC result; the standalone endpoint is unused |
 | Nomogram | `/api/nomogram/build` | | see A2 |
 | Joint model | `/api/survival_advanced/joint_model` | README | not among the survival methods |
 | Summary measures (AUC, peak, slope per subject) | `/api/summary_measures/compute` | | no client function |
@@ -77,6 +71,17 @@ advertised in the manual, the help modal or the command palette.
 | Forest chart endpoint | `/api/charts/forest` | | Forest builder draws client-side |
 | Table 1 docx, figure caption, method appendix | `/api/pub_export/table_docx`, `/figure_caption`, `/method_appendix` | | |
 | Audit trail, ingest report | `/api/sessions/{sid}/audit`, `/api/upload/{sid}/ingest_report` | | client functions exist, unused |
+
+Screens added on 2026-11-18 for the advertised ones, so they are no longer in the table:
+
+| Feature | Screen |
+|---|---|
+| Stepwise selection, GEE | Visual, Models & Diagnostics (new sections beside LMM and GLM) |
+| Cox time-varying | Models, Survival Advanced, method "Cox time-varying" |
+| Fleiss' kappa | Correlation, tab "Fleiss' κ" |
+| Bland-Altman, Deming, Passing-Bablok, Lin's concordance | Correlation, tab "Method comparison" |
+
+The command palette and MANUAL.md now point at these screens.
 
 Duplicated endpoints, one of each pair unused: `/api/missing_data/mnar_sensitivity`
 (screen uses `/api/models/mnar_sensitivity`); `/api/model_diagnostics/causal_sensitivity`
@@ -127,7 +132,7 @@ None. All 44 `*Panel.tsx` components have a matching `.test.tsx`.
 ## C. Suggested order
 
 1. A1: done.
-2. B1, advertised but absent: Stepwise, GEE, Cox time-varying, Fleiss' kappa, agreement methods. Either add the screen or remove the palette, help and manual entries.
+2. B1, advertised but absent: done (screens added).
 3. A2: dummy-code categorical predictors in the nomogram or refuse them by name.
 4. B3: add tests for epidemiology and the 13 clinical calculators first; they are pure formulas and cheap to pin.
 5. Delete the duplicated sensitivity routes after confirming nothing external calls them.
