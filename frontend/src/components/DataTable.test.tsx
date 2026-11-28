@@ -691,4 +691,16 @@ describe('server-driven grid rows (a file bigger than the preview cap)', () => {
     await new Promise((r) => setTimeout(r, 400)) // past the debounce window
     expect(called).toBe(false)
   })
+
+  it('scrolls to and highlights dataTableFocusColumn on mount, then consumes it', async () => {
+    installSession(bigSession(4, 12))
+    useStore.setState({ dataTableFocusColumn: 'c9' })
+    render(<DataTable />)
+
+    const th = document.querySelector<HTMLElement>('th[data-grid-header-col="9"]')
+    expect(th).not.toBeNull()
+
+    await waitFor(() => expect(th?.getAttribute('data-focused-col')).toBe('true'))
+    expect(useStore.getState().dataTableFocusColumn).toBeNull()
+  })
 })

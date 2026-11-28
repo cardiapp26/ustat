@@ -373,6 +373,11 @@ interface AppState {
   ingestReport: IngestReport | null;
   setIngestReport: (r: IngestReport | null) => void;
   activeTab: string;
+  /** Column name to scroll to and highlight when the Data tab mounts/updates.
+   *  Set when the user selects a variable in Summary so switching back to Data
+   *  lands directly on that column. Consumed by DataTable. */
+  dataTableFocusColumn: string | null;
+  setDataTableFocusColumn: (col: string | null) => void;
   showGrid: boolean;
   plotTheme: PlotTheme;
   caseFilter: CaseFilter | null;
@@ -618,6 +623,8 @@ export const useStore = create<AppState>((set, get) => ({
     });
   },
   activeTab: "data",
+  dataTableFocusColumn: null,
+  setDataTableFocusColumn: (col) => set({ dataTableFocusColumn: col }),
   descriptiveTab: "histogram",
   setDescriptiveTab: (t) => set({ descriptiveTab: t }),
   showGrid: localStorage.getItem("showGrid") !== "false",
@@ -676,6 +683,7 @@ export const useStore = create<AppState>((set, get) => ({
       // belongs to none, so autosave falls back to matching.
       localSessionId: null,
       activeTab: "data",
+      dataTableFocusColumn: null,
       table1Result: null,
       ingestReport: null,
       caseFilter: s.case_filter ?? null,
@@ -735,6 +743,7 @@ export const useStore = create<AppState>((set, get) => ({
     session: null,
     originalSession: null,
     activeTab: "data",
+    dataTableFocusColumn: null,
     table1Result: null,
     ingestReport: null,
     caseFilter: null,
@@ -855,6 +864,8 @@ export const useStore = create<AppState>((set, get) => ({
         },
         ...after,
         splitFile,
+        dataTableFocusColumn:
+          state.dataTableFocusColumn === oldName ? newName : state.dataTableFocusColumn,
         columnMutationUndo: [...state.columnMutationUndo, snapshot].slice(-50),
         columnMutationRedo: [],
         dataVersion: state.dataVersion + 1,
@@ -925,6 +936,10 @@ export const useStore = create<AppState>((set, get) => ({
         },
         ...after,
         splitFile,
+        dataTableFocusColumn:
+          state.dataTableFocusColumn && removedNames.has(state.dataTableFocusColumn)
+            ? null
+            : state.dataTableFocusColumn,
         columnMutationUndo: [...state.columnMutationUndo, snapshot].slice(-50),
         columnMutationRedo: [],
         dataVersion: state.dataVersion + 1,

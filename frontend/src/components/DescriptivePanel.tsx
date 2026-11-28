@@ -1,6 +1,6 @@
 import { analysisDefaultColumns } from "../lib/columnDefaults";
 import { useEffect, useLayoutEffect, useState, useCallback, useRef, type ReactNode } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Table2, Trash2 } from "lucide-react";
 import { useElementHeight } from "../hooks/useElementHeight";
 import {
   SUMMARY_CHART_MAX_HEIGHT, SummaryChartHeightContext, fitSummaryChartHeight, useSummaryChartHeight,
@@ -1149,6 +1149,8 @@ export default function DescriptivePanel() {
   const reorderColumns   = useStore((s) => s.reorderColumns);
   const renameSessionColumn = useStore((s) => s.renameSessionColumn);
   const removeSessionColumn = useStore((s) => s.removeSessionColumn);
+  const setActiveTab = useStore((s) => s.setActiveTab);
+  const setDataTableFocusColumn = useStore((s) => s.setDataTableFocusColumn);
   // Per-column decimal overrides set in the Data tab. The backend has
   // already auto-detected integer columns (it returns `display_decimals`
   // on /api/stats/descriptive), but user overrides from the store win.
@@ -1685,6 +1687,14 @@ export default function DescriptivePanel() {
             placeholder="Search columns…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && filtered.length > 0) {
+                const first = filtered[0].name;
+                setView("distribution");
+                loadSummary(first);
+                setDataTableFocusColumn(first);
+              }
+            }}
           />
           {columnActionError && (
             <p role="alert" className="mt-1 text-[10px] leading-tight text-red-600">
@@ -1725,7 +1735,11 @@ export default function DescriptivePanel() {
                   setDropIdx(null);
                 }}
                 onDragEnd={() => { setDragIdx(null); setDropIdx(null); }}
-                onClick={() => { setView("distribution"); loadSummary(c.name); }}
+                onClick={() => {
+                  setView("distribution");
+                  loadSummary(c.name);
+                  setDataTableFocusColumn(c.name);
+                }}
                 className={`group flex items-center justify-between px-3 py-2 cursor-grab active:cursor-grabbing border-b border-gray-100 transition-colors select-none
                   ${dragIdx === realIdx ? "opacity-40" : ""}
                   ${busyColumn === c.name ? "opacity-50 pointer-events-none" : ""}
@@ -2007,6 +2021,20 @@ export default function DescriptivePanel() {
                     )}
                   </div>
                   <div className="flex items-center gap-3">
+                    {selected && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDataTableFocusColumn(selected);
+                          setActiveTab("data");
+                        }}
+                        title={`Locate "${selected}" in Data table`}
+                        className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                      >
+                        <Table2 size={12} />
+                        Show in Data
+                      </button>
+                    )}
                     <ResultExporter
                       title={`Summary_${selected}`}
                       headers={summary.type === "numeric"

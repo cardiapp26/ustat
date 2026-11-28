@@ -7,7 +7,7 @@ import {
   MapPin, MoveHorizontal, PaintBucket, Pencil, Plus, Replace, Scissors, Shapes, Snowflake, Tags, Trash2, X,
 } from "lucide-react";
 import { runColumnStructureMutation, useStore } from "../store";
-import { revealCell, scrollTopForRow } from "../lib/gridScroll";
+import { revealCell, revealColumn, scrollTopForRow } from "../lib/gridScroll";
 import type { CaseCondition, ColMeta, Session } from "../store";
 import api from "../api";
 import { renameColumn, getColumnBadges, selectCases, getGridRows } from "../api";
@@ -308,6 +308,8 @@ function DataTableBody({ session }: { session: Session }) {
   const caseFilter       = useStore((s) => s.caseFilter);
   const caseWeight       = useStore((s) => s.caseWeight);
   const splitFile        = useStore((s) => s.splitFile);
+  const dataTableFocusColumn = useStore((s) => s.dataTableFocusColumn);
+  const setDataTableFocusColumn = useStore((s) => s.setDataTableFocusColumn);
   // Set, not array: this is consulted once per rendered row.
   // Optional on the wire: a session restored from a saved file carries the
   // conditions without the counts the server computes when the filter runs.
@@ -755,6 +757,44 @@ function DataTableBody({ session }: { session: Session }) {
       return next.size === prev.size ? prev : next;
     });
   }, [session?.session_id, columns]);
+
+  const [focusedCol, setFocusedCol] = useState<string | null>(null);
+  const focusRafRef = useRef<number | null>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Jump to and briefly highlight a column requested from another tab (e.g.
+  // Summary). Consume the store field immediately so later re-renders or
+  // re-sorts never yank the scrollbar back.
+  useEffect(() => {
+    if (!dataTableFocusColumn) return;
+    const targetName = dataTableFocusColumn;
+    const colIdx = columns.findIndex((c) => c.name === targetName);
+    setDataTableFocusColumn(null);
+    if (colIdx < 0) return;
+
+    const pinned = colIdx < frozenCount;
+    const clearLeft = HASH_COL_W + frozenCount * FROZEN_COL_W;
+    if (focusRafRef.current !== null) cancelAnimationFrame(focusRafRef.current);
+    focusRafRef.current = requestAnimationFrame(() => {
+      focusRafRef.current = null;
+      const container = scrollRef.current;
+      const th = container?.querySelector<HTMLElement>(`[data-grid-header-col="${colIdx}"]`);
+      if (container && th) {
+        revealColumn(container, th, { left: clearLeft, pinnedHorizontally: pinned });
+      }
+      setFocusedCol(targetName);
+      if (focusTimerRef.current !== null) clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = setTimeout(() => {
+        focusTimerRef.current = null;
+        setFocusedCol((cur) => (cur === targetName ? null : cur));
+      }, 3000);
+    });
+  }, [dataTableFocusColumn, columns, frozenCount, setDataTableFocusColumn]);
+
+  useEffect(() => () => {
+    if (focusRafRef.current !== null) cancelAnimationFrame(focusRafRef.current);
+    if (focusTimerRef.current !== null) clearTimeout(focusTimerRef.current);
+  }, []);
 
   // Never reopen the column menu with a stale submenu expanded.
   useEffect(() => { setOpenSub(null); }, [ctxMenu?.col, ctxMenu?.x, ctxMenu?.y]);
@@ -2221,9 +2261,12 @@ function DataTableBody({ session }: { session: Session }) {
                 const isDragOver = dropIdx === colIdx && dragIdx !== colIdx;
                 const frozen = isFrozenCol(colIdx);
                 const draggable = !frozen && renameCol !== col.name;
+                const isFocused = focusedCol === col.name;
                 return (
                   <th
                     key={col.name}
+                    data-grid-header-col={colIdx}
+                    data-focused-col={isFocused ? "true" : undefined}
                     draggable={draggable}
                     onMouseDown={(e) => {
                       if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
@@ -2268,9 +2311,9 @@ function DataTableBody({ session }: { session: Session }) {
                     }}
                     onDragEnd={() => { setDragIdx(null); setDropIdx(null); }}
                     onContextMenu={(e) => { e.preventDefault(); setColRangeInput(""); setCtxMenu({ x: e.clientX, y: e.clientY, col: col.name }); }}
-                    className={`relative px-2 py-2 border-r border-gray-200 align-top
-                      ${frozen ? "sticky bg-gray-50 z-20" : "min-w-[130px] max-w-[200px]"}
-                      ${!frozen && checkedCols.has(col.name) ? "bg-indigo-100/60" : ""}
+                    className={`relative px-2 py-2 border-r border-gray-200 align-top transition-colors
+                      ${frozen ? `sticky z-20 ${isFocused ? "bg-indigo-100 ring-2 ring-inset ring-indigo-400" : "bg-gray-50"}` : "min-w-[130px] max-w-[200px]"}
+                      ${!frozen && isFocused ? "bg-indigo-100 ring-2 ring-inset ring-indigo-400" : !frozen && checkedCols.has(col.name) ? "bg-indigo-100/60" : ""}
                       ${renameCol === col.name || frozen ? "" : "cursor-grab active:cursor-grabbing select-none"}
                       ${dragIdx === colIdx ? "opacity-40" : ""}
                       ${isDragOver ? "border-l-2 border-l-indigo-500" : ""}`}
@@ -2536,6 +2579,7 @@ function DataTableBody({ session }: { session: Session }) {
                     // bulk delete — the selection must be visible along its full
                     // length, not only at the gutter checkbox.
                     const ticked    = rowChecked || checkedCols.has(col.name);
+                    const isFocused = focusedCol === col.name;
 
                     return (
                       <td
@@ -2570,7 +2614,7 @@ function DataTableBody({ session }: { session: Session }) {
                               ? "px-3 py-1.5 cursor-pointer bg-blue-100 outline outline-1 outline-blue-400"
                               : isNull
                                 ? `px-3 py-1.5 cursor-pointer ${ticked ? "bg-indigo-50" : "bg-amber-50/60 hover:bg-amber-100/60"}`
-                                : `px-3 py-1.5 cursor-pointer hover:bg-indigo-50/50 ${ticked ? "bg-indigo-50" : frozen ? (rowActive ? "bg-indigo-50/70" : "bg-white") : ""}`}
+                                : `px-3 py-1.5 cursor-pointer hover:bg-indigo-50/50 ${ticked ? "bg-indigo-50" : isFocused ? "bg-indigo-50/50" : frozen ? (rowActive ? "bg-indigo-50/70" : "bg-white") : ""}`}
                           ${isEditing ? "" : "whitespace-nowrap overflow-hidden"}`}
                         style={frozen ? { left: frozenLeft(colIdx), width: FROZEN_COL_W, minWidth: FROZEN_COL_W, maxWidth: FROZEN_COL_W } : undefined}
                       >

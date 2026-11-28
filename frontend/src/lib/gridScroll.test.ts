@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { revealCell, scrollDeltaToReveal, scrollTopForRow } from './gridScroll'
+import { revealCell, revealColumn, scrollDeltaToReveal, scrollTopForRow } from './gridScroll'
 
 describe('scrollDeltaToReveal', () => {
   const clear = { start: 90, end: 500 }
@@ -79,5 +79,40 @@ describe('revealCell', () => {
     const { container, cell } = setup(rect(130, 400, 150, 33))
     revealCell(container, cell, { top: 90, left: 180, pinnedHorizontally: true })
     expect(container.scrollLeft).toBe(300)
+  })
+})
+
+describe('revealColumn', () => {
+  const rect = (left: number, top: number, width: number, height: number) =>
+    ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+
+  function setup(headerRect: DOMRect, scrollLeft = 0) {
+    const container = document.createElement('div')
+    const header = document.createElement('th')
+    container.getBoundingClientRect = () => rect(100, 200, 800, 500)
+    Object.defineProperty(container, 'clientWidth', { value: 800 })
+    container.scrollLeft = scrollLeft
+    header.getBoundingClientRect = () => headerRect
+    return { container, header }
+  }
+
+  it('centers an off-screen column in the clear viewport past frozen columns', () => {
+    // clearLeft = 180, clearWidth = 620, header width = 120 -> targetLeft = 180 + 250 = 430
+    // header left relative to container = 1200 - 100 = 1100 -> delta = 670
+    const { container, header } = setup(rect(1200, 200, 120, 40), 100)
+    revealColumn(container, header, { left: 180, pinnedHorizontally: false })
+    expect(container.scrollLeft).toBe(770)
+  })
+
+  it('clamps scrollLeft to zero when centering would go negative', () => {
+    const { container, header } = setup(rect(200, 200, 120, 40), 50)
+    revealColumn(container, header, { left: 180, pinnedHorizontally: false })
+    expect(container.scrollLeft).toBe(0)
+  })
+
+  it('leaves scrollLeft untouched for a pinned column', () => {
+    const { container, header } = setup(rect(130, 200, 150, 40), 400)
+    revealColumn(container, header, { left: 180, pinnedHorizontally: true })
+    expect(container.scrollLeft).toBe(400)
   })
 })

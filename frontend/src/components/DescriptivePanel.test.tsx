@@ -969,4 +969,18 @@ describe('DescriptivePanel icon array and ranked bars', () => {
     const traces = JSON.parse(mocks[mocks.length - 1].getAttribute('data-plotly') ?? '[]') as Array<{ y: number[] }>
     expect(traces[0].y).toEqual([62, 55, 48])
   })
+
+  it('records the selected column for Data table focus and jumps via Show in Data', async () => {
+    const user = mountWith(numericSummary)
+    useStore.setState({ activeTab: 'summary', dataTableFocusColumn: null })
+    render(<DescriptivePanel />)
+
+    await user.click(await screen.findByTestId('summary-column-LDL'))
+    expect(useStore.getState().dataTableFocusColumn).toBe('LDL')
+
+    const jumpBtn = await screen.findByRole('button', { name: /show in data/i })
+    await user.click(jumpBtn)
+    expect(useStore.getState().activeTab).toBe('data')
+    expect(useStore.getState().dataTableFocusColumn).toBe('LDL')
+  })
 })

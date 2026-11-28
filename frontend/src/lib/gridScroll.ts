@@ -56,6 +56,23 @@ export function revealCell(container: HTMLElement, cell: HTMLElement, options: R
   if (dx !== 0) container.scrollLeft += awayFromZero(dx);
 }
 
+/** Scroll `container` horizontally so `headerCell` sits clearly in view past any frozen columns. */
+export function revealColumn(
+  container: HTMLElement,
+  headerCell: HTMLElement,
+  options: { left: number; pinnedHorizontally: boolean },
+): void {
+  if (options.pinnedHorizontally) return;
+  const box = container.getBoundingClientRect();
+  const rect = headerCell.getBoundingClientRect();
+  const clearWidth = Math.max(0, container.clientWidth - options.left);
+  const targetLeft = options.left + Math.max(0, (clearWidth - rect.width) / 2);
+  const delta = (rect.left - box.left) - targetLeft;
+  if (delta !== 0) {
+    container.scrollLeft = Math.max(0, container.scrollLeft + Math.round(delta));
+  }
+}
+
 /** Browsers round scroll offsets; rounding toward zero would leave a sliver of the cell covered. */
 function awayFromZero(delta: number): number {
   return delta < 0 ? Math.floor(delta) : Math.ceil(delta);
