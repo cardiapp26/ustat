@@ -550,6 +550,8 @@ def tost(req: TOSTRequest):
     elif test_type == "paired":
         if not req.paired_column:
             raise HTTPException(status_code=422, detail="paired TOST requires paired_column.")
+        if req.column == req.paired_column:
+            raise HTTPException(status_code=422, detail="column and paired_column must be two distinct columns.")
         sub = df[[req.column, req.paired_column]].dropna()
         a = sub[req.column].astype(float)
         b = sub[req.paired_column].astype(float)

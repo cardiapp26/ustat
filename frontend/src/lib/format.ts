@@ -123,3 +123,10 @@ export function formatBF(bf: number | string | null | undefined): string {
   if (!Number.isFinite(bf) || bf === 0) return String(bf);
   return bf >= 1e4 || bf < 1e-3 ? bf.toExponential(3) : bf.toFixed(4);
 }
+
+/** Null-safe fixed-decimal formatter for nullable backend estimates/CIs. */
+export function fmtNum(v: number | null | undefined, digits = 3, fallback = "—"): string {
+  if (typeof v !== "number" || !Number.isFinite(v)) return fallback;
+  return v.toFixed(digits);
+}
+

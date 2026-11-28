@@ -415,7 +415,7 @@ def scatter(req: ChartRequest):
                 "markers would need a legend and a colour bar at once."
             ),
         )
-    needed = [req.x, req.y]
+    needed = list(dict.fromkeys([req.x, req.y]))
     if req.color and req.color not in needed:
         needed.append(req.color)
     if req.gradient and req.gradient not in needed:
@@ -2279,7 +2279,9 @@ def dumbbell(req: DumbbellRequest):
     """
     df = _get_df(req.session_id)
 
-    needed = [req.category, req.start, req.end]
+    if req.start == req.end:
+        raise HTTPException(status_code=422, detail="start and end must be two distinct columns.")
+    needed = list(dict.fromkeys([req.category, req.start, req.end]))
     if req.group and req.group not in needed:
         needed.append(req.group)
     for col in needed:
@@ -2693,14 +2695,17 @@ def forest_plot(req: ForestRequest):
     univariate-OR screening (from logistic_table) and study-level
     meta-analysis (free-form upload).
     """
-    rows = [r.dict() for r in req.rows]
+    rows = [r.model_dump() for r in req.rows]
     if not rows:
         raise HTTPException(status_code=422, detail="rows array is empty.")
     if req.sort_by == "effect":
         rows.sort(key=lambda r: r["est"])
     # SE inferred from CI assuming symmetric on the log/linear scale.
     log_scale = req.x_axis == "log"
+    z95 = 1.959963984540054
     for r in rows:
+        if r["ci_high"] < r["ci_low"]:
+            raise HTTPException(status_code=422, detail=f"Row '{r['label']}' has ci_high < ci_low.")
         if log_scale:
             if r["est"] <= 0 or r["ci_low"] <= 0 or r["ci_high"] <= 0:
                 raise HTTPException(
@@ -2710,60 +2715,55 @@ def forest_plot(req: ForestRequest):
             r["log_est"] = float(np.log(max(r["est"], 1e-12)))
             r["log_low"] = float(np.log(max(r["ci_low"], 1e-12)))
             r["log_high"] = float(np.log(max(r["ci_high"], 1e-12)))
-            r["se"] = (r["log_high"] - r["log_low"]) / (2 * 1.96)
+            r["se"] = (r["log_high"] - r["log_low"]) / (2 * z95)
         else:
-            r["se"] = (r["ci_high"] - r["ci_low"]) / (2 * 1.96)
+            r["se"] = (r["ci_high"] - r["ci_low"]) / (2 * z95)
 
     meta = None
     if req.do_meta and len(rows) >= 2:
-        ests = np.array(
-            [r["log_est"] if log_scale else r["est"] for r in rows], dtype=float
-        )
-        ses = np.array([r["se"] for r in rows], dtype=float)
-        wts_fe = 1.0 / (ses**2)
-        wts_fe = wts_fe / wts_fe.sum()  # normalise
-        # Fixed-effect mean
-        mu_fe = float(np.sum(wts_fe * ests))
-        # Cochran Q and τ² (DerSimonian-Laird)
-        q = float(np.sum((1.0 / (ses**2)) * (ests - mu_fe) ** 2))
-        dfree = len(rows) - 1
-        c = float(
-            np.sum(1.0 / (ses**2))
-            - np.sum((1.0 / (ses**2)) ** 2) / np.sum(1.0 / (ses**2))
-        )
-        tau2 = max(0.0, (q - dfree) / c if c > 0 else 0.0)
-        # Random-effects re-weighting
-        wts_re = 1.0 / (ses**2 + tau2)
-        mu_re = float(np.sum(wts_re * ests) / np.sum(wts_re))
-        var_re = float(1.0 / np.sum(wts_re))
-        se_re = float(np.sqrt(var_re))
-        ci_low_re = float(mu_re - 1.96 * se_re)
-        ci_high_re = float(mu_re + 1.96 * se_re)
-        i2 = max(0.0, (q - dfree) / q * 100.0) if q > 0 else 0.0
-        from scipy.stats import chi2 as _chi2
+        from routers.engine_adapter import adapt
+        from ustat_engine import meta as engine_meta
 
-        q_p = float(1 - _chi2.cdf(q, dfree)) if dfree > 0 else 1.0
-        if log_scale:
-            pooled_est = float(np.exp(mu_re))
-            pooled_low = float(np.exp(ci_low_re))
-            pooled_high = float(np.exp(ci_high_re))
-        else:
-            pooled_est = float(mu_re)
-            pooled_low = float(ci_low_re)
-            pooled_high = float(ci_high_re)
+        method_upper = (req.meta_method or "DL").upper()
+        use_fe = method_upper in ("FE", "FIXED")
+        tau2_method = "DL" if use_fe else method_upper
+        measure = "OR" if log_scale else "generic"
+        studies = [
+            {
+                "label": str(r["label"]),
+                "effect": float(r["est"]),
+                "ci_low": float(r["ci_low"]),
+                "ci_high": float(r["ci_high"]),
+            }
+            for r in rows
+        ]
+        res_meta = adapt(
+            engine_meta.analyze,
+            {"studies": studies, "measure": measure, "tau2_method": tau2_method},
+        )
+        pooled = res_meta["fixed"] if use_fe else res_meta["random"]
+        pooled_est = float(pooled["effect"])
+        pooled_low = float(pooled["ci_low"])
+        pooled_high = float(pooled["ci_high"])
+        tau2 = 0.0 if use_fe else float(res_meta["tau2"])
+        q = float(res_meta["Q"])
+        dfree = int(res_meta["Q_df"])
+        q_p = float(res_meta["Q_p"])
+        i2 = float(res_meta["I2_pct"])
+        model_label = "Fixed-effects" if use_fe else f"{tau2_method} random-effects"
         meta = {
             "method": req.meta_method,
-            "pooled_est": round(pooled_est, 4),
-            "pooled_ci_low": round(pooled_low, 4),
-            "pooled_ci_high": round(pooled_high, 4),
-            "tau2": round(tau2, 6),
-            "Q": round(q, 4),
+            "pooled_est": pooled_est,
+            "pooled_ci_low": pooled_low,
+            "pooled_ci_high": pooled_high,
+            "tau2": tau2,
+            "Q": q,
             "Q_df": dfree,
-            "Q_p": round(q_p, 4),
-            "I_squared_pct": round(i2, 2),
+            "Q_p": q_p,
+            "I_squared_pct": i2,
             "k_studies": len(rows),
             "result_text": (
-                f"DerSimonian-Laird random-effects meta-analysis (k = {len(rows)} studies). "
+                f"{model_label} meta-analysis (k = {len(rows)} studies). "
                 f"Pooled {req.effect_label} = {pooled_est:.3f} (95% CI {pooled_low:.3f}–{pooled_high:.3f}). "
                 f"Heterogeneity Q({dfree}) = {q:.2f}, p = {q_p:.4f}, I² = {i2:.1f}%, τ² = {tau2:.4f}."
             ),
@@ -2805,18 +2805,13 @@ def subgroup_bar(req: SubgroupBarRequest):
             status_code=400, detail=f"Column '{req.color_col}' not found"
         )
 
-    # Get subset of columns
-    cols_to_use = [req.y_col, req.subgroup_col, req.xaxis_col]
-    if req.color_col:
-        cols_to_use.append(req.color_col)
-
+    # Get deduplicated subset of columns (e.g. color_col == xaxis_col is valid!)
+    cols_to_use = list(dict.fromkeys([req.y_col, req.subgroup_col, req.xaxis_col] + ([req.color_col] if req.color_col else [])))
     sub = df[cols_to_use].copy()
 
     # Drop missing in grouping columns, but handle Y missing per cell safely
-    sub = sub.dropna(
-        subset=[req.subgroup_col, req.xaxis_col]
-        + ([req.color_col] if req.color_col else [])
-    )
+    grp_subset = list(dict.fromkeys([req.subgroup_col, req.xaxis_col] + ([req.color_col] if req.color_col else [])))
+    sub = sub.dropna(subset=grp_subset)
 
     if len(sub) == 0:
         raise HTTPException(

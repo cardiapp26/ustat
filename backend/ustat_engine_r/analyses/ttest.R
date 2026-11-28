@@ -84,6 +84,9 @@ ustat_ttest_column <- function(frame, name) {
 }
 
 ustat_ttest_ind <- function(req, frame) {
+  if (identical(req$column, req$group_column)) {
+    ustat_stop("column and group_column must be two distinct columns.", 422L)
+  }
   # _two_level_work: normalise the grouping column, coerce the value column,
   # then drop any row missing either. This is what fixes n1 and n2.
   cleaned <- ustat_clean_two_level(
@@ -126,7 +129,10 @@ ustat_ttest_ind <- function(req, frame) {
     chosen_by <- "auto (Levene)"
   }
 
-  tt <- stats::t.test(g1, g2, var.equal = !use_welch)
+  tt <- tryCatch(
+    stats::t.test(g1, g2, var.equal = !use_welch),
+    error = function(e) ustat_stop(conditionMessage(e), 400L)
+  )
   stat <- unname(tt$statistic)
   p <- unname(tt$p.value)
   sig <- isTRUE(p < 0.05)
@@ -176,8 +182,14 @@ ustat_ttest_ind <- function(req, frame) {
 ustat_ttest_one <- function(req, frame) {
   x <- ustat_to_numeric(ustat_ttest_column(frame, req$column))
   x <- x[!is.na(x)]
+  if (length(x) < 2L) {
+    ustat_stop("Need at least 2 non-missing observations for a t-test.", 400L)
+  }
 
-  tt <- stats::t.test(x, mu = req$mu)
+  tt <- tryCatch(
+    stats::t.test(x, mu = req$mu),
+    error = function(e) ustat_stop(conditionMessage(e), 400L)
+  )
   stat <- unname(tt$statistic)
   p <- unname(tt$p.value)
   sig <- isTRUE(p < 0.05)

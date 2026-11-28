@@ -266,15 +266,26 @@ class KruskalRequest(BaseModel):
 
 @router.post("/kruskal")
 def kruskal(req: KruskalRequest):
+    if req.column == req.group_column:
+        raise HTTPException(status_code=422, detail="column and group_column must be two distinct columns.")
     df = _get_df(req.session_id)
+    if req.column not in df.columns or req.group_column not in df.columns:
+        raise HTTPException(status_code=400, detail="Column not found")
+    sub = df[[req.column, req.group_column]].copy()
+    sub[req.column] = pd.to_numeric(sub[req.column], errors="coerce")
+    sub = sub.dropna()
     grp_dict = {
-        str(name): g[req.column].dropna().astype(float).values
-        for name, g in df.groupby(req.group_column)
+        str(name): g[req.column].astype(float).values
+        for name, g in sub.groupby(req.group_column)
+        if len(g) > 0
     }
     group_data = list(grp_dict.values())
     if len(group_data) < 2:
-        raise HTTPException(status_code=400, detail="Need at least 2 groups")
-    stat, p = scipy_stats.kruskal(*group_data)
+        raise HTTPException(status_code=400, detail="Need at least 2 non-empty groups")
+    try:
+        stat, p = scipy_stats.kruskal(*group_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Kruskal-Wallis test undefined: {exc}")
     all_ranks = scipy_stats.rankdata(np.concatenate(group_data), method="average")
     rank_stats = {}
     offset = 0
@@ -296,7 +307,7 @@ def kruskal(req: KruskalRequest):
     posthoc = dunn_test(grp_dict, correction=pc) if sig and len(grp_dict) > 2 else []
 
     group_stats = (
-        df.groupby(req.group_column)[req.column]
+        sub.groupby(req.group_column)[req.column]
         .agg(
             n="count",
             median="median",

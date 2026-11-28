@@ -458,18 +458,19 @@ class CorrelationMatrixRequest(BaseModel):
 
 @router.post("/correlation_matrix")
 def correlation_matrix_post(req: CorrelationMatrixRequest):
-    raw = _get_df(req.session_id)[req.variables].apply(pd.to_numeric, errors="coerce")
-    df = apply_imputation(raw, req.variables, req.imputation or "listwise")
-    if len(req.variables) < 2:
-        raise HTTPException(status_code=400, detail="Need at least 2 variables")
+    variables = list(dict.fromkeys(req.variables))
+    if len(variables) < 2:
+        raise HTTPException(status_code=400, detail="Need at least 2 distinct variables")
+    raw = _get_df(req.session_id)[variables].apply(pd.to_numeric, errors="coerce")
+    df = apply_imputation(raw, variables, req.imputation or "listwise")
 
     method = req.method or "pearson"
     corr = df.corr(method=method)
 
     p_matrix: dict = {}
-    for c1 in req.variables:
+    for c1 in variables:
         p_matrix[c1] = {}
-        for c2 in req.variables:
+        for c2 in variables:
             if c1 == c2:
                 p_matrix[c1][c2] = None
             else:
@@ -490,7 +491,7 @@ def correlation_matrix_post(req: CorrelationMatrixRequest):
                     p_matrix[c1][c2] = None
 
     warnings = []
-    vars_list = req.variables
+    vars_list = variables
     for i in range(len(vars_list)):
         for j in range(i + 1, len(vars_list)):
             r_val = corr.loc[vars_list[i], vars_list[j]]
@@ -505,11 +506,11 @@ def correlation_matrix_post(req: CorrelationMatrixRequest):
     matrix_dict = {c: {r: (float(corr.loc[r, c])
                            if pd.notna(corr.loc[r, c]) and np.isfinite(corr.loc[r, c])
                            else None)
-                        for r in req.variables} for c in req.variables}
+                        for r in variables} for c in variables}
 
     return {
         "method": method,
-        "variables": req.variables,
+        "variables": variables,
         "n": len(df),
         "matrix": matrix_dict,
         "p_matrix": p_matrix,

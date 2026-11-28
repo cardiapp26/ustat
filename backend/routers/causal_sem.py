@@ -291,8 +291,12 @@ def sem_path(req: SEMRequest):
                 )
 
     # ── build spec ──────────────────────────────────────────────────────────
+    var_to_alias: Dict[str, str] = {}
+    alias_to_var: Dict[str, str] = {}
     if req.lavaan_spec:
         spec = req.lavaan_spec.strip()
+        fit_spec = spec
+        df_fit = df
         # In free-form mode we cannot infer indirect chains automatically
         indirect_chains: List[Dict] = []
         direct_pairs: List[Dict] = []
@@ -300,10 +304,24 @@ def sem_path(req: SEMRequest):
         spec, indirect_chains, direct_pairs = _build_spec(
             req.treatments, req.mediators, req.outcomes, req.covariates, req.serial,
         )
+        var_to_alias = {v: f"v_{i}" for i, v in enumerate(dict.fromkeys(all_vars))}
+        alias_to_var = {a: v for v, a in var_to_alias.items()}
+        fit_spec, _, _ = _build_spec(
+            [var_to_alias[x] for x in req.treatments],
+            [var_to_alias[m] for m in req.mediators],
+            [var_to_alias[y] for y in req.outcomes],
+            [var_to_alias[c] for c in req.covariates],
+            req.serial,
+        )
+        df_fit = df.rename(columns=var_to_alias)
 
     # ── fit ─────────────────────────────────────────────────────────────────
     try:
-        estimates, insp, model = _fit_and_extract(spec, df)
+        estimates, insp, model = _fit_and_extract(fit_spec, df_fit)
+        if alias_to_var:
+            insp = insp.copy()
+            insp["lval"] = insp["lval"].map(lambda s: alias_to_var.get(s, s))
+            insp["rval"] = insp["rval"].map(lambda s: alias_to_var.get(s, s))
     except Exception as exc:
         raise HTTPException(400, f"SEM fit failed: {exc}")
 
@@ -378,11 +396,11 @@ def sem_path(req: SEMRequest):
     if reps >= 100 and indirect_chains:
         rng = np.random.default_rng(42)
         idx = np.arange(n)
-        dfr = df.reset_index(drop=True)
+        dfr = df_fit.reset_index(drop=True)
         for _ in range(reps):
             bi = rng.choice(idx, size=n, replace=True)
             try:
-                ests_b, _, _ = _fit_and_extract(spec, dfr.iloc[bi])
+                ests_b, _, _ = _fit_and_extract(fit_spec, dfr.iloc[bi])
             except Exception:
                 continue
             boot_used += 1

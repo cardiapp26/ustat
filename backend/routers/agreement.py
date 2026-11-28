@@ -35,6 +35,8 @@ class BlandAltmanRequest(BaseModel):
 
 @router.post("/bland_altman")
 def bland_altman(req: BlandAltmanRequest):
+    if req.method1 == req.method2:
+        raise HTTPException(422, "method1 and method2 must be two distinct columns.")
     df = _get_df(req.session_id)
     for c in [req.method1, req.method2]:
         if c not in df.columns:
@@ -78,7 +80,9 @@ def bland_altman(req: BlandAltmanRequest):
     ci_loa_lower = {"low": round(loa_lower - t_crit * se_loa, 4), "high": round(loa_lower + t_crit * se_loa, 4)}
     ci_loa_upper = {"low": round(loa_upper - t_crit * se_loa, 4), "high": round(loa_upper + t_crit * se_loa, 4)}
 
-    # Proportional bias: regression of diffs on means
+    # Proportional bias: regression of diffs on means (undefined when means are constant)
+    if np.ptp(means) == 0:
+        raise HTTPException(400, "Pairwise means have zero variance; Bland-Altman proportional bias regression is undefined.")
     slope, intercept, r_val, p_bias, se_slope = sp.linregress(means, diffs)
     slope = float(slope)
     intercept = float(intercept)

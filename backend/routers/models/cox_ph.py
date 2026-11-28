@@ -12,6 +12,7 @@ from scipy.stats import chi2
 
 from lifelines import CoxPHFitter
 
+from services import store
 from services.impute import apply_imputation
 from services.assumptions import (
     check_cox_assumptions_from_ph_test,
@@ -476,6 +477,15 @@ class CoxTVRequest(BaseModel):
 async def cox_time_varying(req: CoxTVRequest):
     from lifelines import CoxTimeVaryingFitter
 
+    if store.get_weight(req.session_id) is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Weight Cases (frequency row replication) cannot be applied to "
+                "time-varying Cox models because repeating rows creates overlapping "
+                "(start, stop) intervals within the same subject. Clear Weight Cases first."
+            ),
+        )
     df_full = _get_df(req.session_id)
     n_total = len(df_full)
     cols = [req.id_col, req.start_col, req.stop_col, req.event_col] + req.predictors

@@ -116,7 +116,18 @@ def run_power(params: dict) -> dict:
                 status_hint=400,
             )
 
-    def _ceil(x): return int(np.ceil(float(x)))
+    attrition = float(req.attrition or 0.0)
+    if not (0.0 <= attrition < 1.0):
+        raise EngineError("'attrition' must be in [0, 1).", status_hint=422)
+    if req.solve_for == "n" and req.test in ("t_two", "t_one", "anova", "correlation", "chi2"):
+        if req.effect_size is not None and float(req.effect_size) == 0.0:
+            raise EngineError("Sample size cannot be solved for a zero effect size.", status_hint=422)
+
+    def _ceil(x):
+        val = float(x)
+        if not np.isfinite(val):
+            raise EngineError("Required sample size is infinite or undefined for these parameters.", status_hint=422)
+        return int(np.ceil(val))
 
     def _curve(pw_fn, n_end, n_start=4, steps=80):
         pts, step = [], max(1, (n_end - n_start) // steps)
@@ -291,6 +302,8 @@ def run_power(params: dict) -> dict:
             eff = req.effect_size if req.effect_size is not None else h_from_p
             def pw(n): return ana.solve_power(effect_size=eff, nobs1=n, alpha=a, power=None, ratio=ratio, alternative=alt)
             if req.solve_for == "n":
+                if eff == 0:
+                    raise EngineError("Sample size cannot be solved when p1 == p2 (zero effect size).", status_hint=422)
                 n1 = _ceil(ana.solve_power(effect_size=eff, nobs1=None, alpha=a, power=req.power, ratio=ratio, alternative=alt))
                 result, label, curve = n1, f"n₁ = {n1},  n₂ = {_ceil(n1*ratio)},  total N = {n1+_ceil(n1*ratio)}", _curve(pw, max(n1*4, 100))
             else:
@@ -327,6 +340,8 @@ def run_power(params: dict) -> dict:
 
         def pw(n_): return _power_from_n(log_or, req.p_event, n_, a, r2, req.tails)
         if req.solve_for == "n":
+            if log_or == 0 or r2 >= 1.0:
+                raise EngineError("Logistic sample size requires a non-null odds ratio (OR != 1) and r2_other < 1.", status_hint=422)
             n_req = _ceil(_required_n(log_or, req.p_event, req.power or 0.8, a, r2, req.tails))
             result, label = n_req, f"n = {n_req}"
             curve = _curve(pw, max(n_req * 4, 200))
@@ -386,6 +401,8 @@ def run_power(params: dict) -> dict:
 
         def pw(n_): return _power_from_n(n_)
         if req.solve_for == "n":
+            if log_hr == 0 or r2 >= 1.0:
+                raise EngineError("Cox sample size requires a non-null hazard ratio (HR != 1) and r2_other < 1.", status_hint=422)
             n_req = _ceil(_n_required(req.power or 0.8))
             d_req = _ceil(_events_required(req.power or 0.8))
             result, label = n_req, f"n = {n_req} (events = {d_req})"

@@ -379,6 +379,8 @@ def stationarity(req: StationarityRequest):
     from statsmodels.tsa.stattools import adfuller, kpss, acf, pacf
 
     y = _series(req.session_id, req.value_col, req.time_col, req.imputation)
+    if np.ptp(y.to_numpy(dtype=float)) == 0:
+        raise HTTPException(status_code=400, detail="Series is constant; stationarity tests require non-zero variance.")
     n_lags = max(1, min(int(req.n_lags), len(y) // 2 - 1))
 
     # ADF: H0 = unit root (non-stationary). p < 0.05 → stationary.

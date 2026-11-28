@@ -780,6 +780,8 @@ class McnemarRequest(BaseModel):
 def mcnemar_test(req: McnemarRequest):
     from statsmodels.stats.contingency_tables import mcnemar
 
+    if req.col1 == req.col2:
+        raise HTTPException(422, "col1 and col2 must be two distinct columns.")
     df = _get_df(req.session_id)
     for c in [req.col1, req.col2]:
         if c not in df.columns:
@@ -1084,6 +1086,8 @@ class MantelHaenszelRequest(BaseModel):
 def mantel_haenszel_test(req: MantelHaenszelRequest):
     from statsmodels.stats.contingency_tables import StratifiedTable
 
+    if len({req.row_col, req.col_col, req.strata_col}) < 3:
+        raise HTTPException(422, "row_col, col_col, and strata_col must be three distinct columns.")
     df = _get_df(req.session_id)
     for c in [req.row_col, req.col_col, req.strata_col]:
         if c not in df.columns:

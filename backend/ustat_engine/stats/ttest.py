@@ -83,6 +83,8 @@ class _P:
 
 
 def _two_level_work(df, value_col: str, group_col: str):
+    if value_col == group_col:
+        raise EngineError("column and group_column must be two distinct columns.", status_hint=422)
     import pandas as pd
 
     from ..frame.category_health import clean_two_level

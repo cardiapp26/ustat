@@ -50,7 +50,7 @@ def _get_df(session_id: str) -> pd.DataFrame:
     df = store.get_filtered(session_id)
     if df is None:
         raise HTTPException(status_code=404, detail="Session not found")
-    return df
+    return df.reset_index(drop=True)
 
 
 def _drop_invalid_survival_rows(df: pd.DataFrame, duration_col: str, event_col: str):

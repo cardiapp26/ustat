@@ -81,7 +81,7 @@ def _get_df(session_id: str) -> pd.DataFrame:
     df = store.get_filtered(session_id)
     if df is None:
         raise HTTPException(status_code=404, detail="Session not found")
-    return df
+    return df.reset_index(drop=True)
 
 
 def _sanitize_model_error(err: Exception, context: str = "model fitting") -> str:

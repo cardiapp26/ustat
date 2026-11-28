@@ -90,7 +90,9 @@ ustat_cohen_d <- function(g1, g2) {
   m2 <- mean(g2)
   s1 <- stats::sd(g1)
   s2 <- stats::sd(g2)
-  s_pooled <- sqrt(((n1 - 1) * s1^2 + (n2 - 1) * s2^2) / (n1 + n2 - 2))
+  ss1 <- if (n1 > 1L) (n1 - 1) * s1^2 else 0
+  ss2 <- if (n2 > 1L) (n2 - 1) * s2^2 else 0
+  s_pooled <- if (n1 + n2 > 2L) sqrt((ss1 + ss2) / (n1 + n2 - 2)) else NA_real_
   if (!is.na(s_pooled) && s_pooled == 0) {
     return(list(
       name = "cohen_d", value = 0, ci_low = 0, ci_high = 0,
@@ -233,9 +235,9 @@ ustat_check_equal_variances <- function(groups, names, on_violation = "") {
     seq_along(groups),
     vapply(groups, length, integer(1))
   ))
-  fit <- stats::oneway.test(spread ~ membership, var.equal = TRUE)
-  stat <- unname(fit$statistic)
-  p <- unname(fit$p.value)
+  fit <- stats::anova(stats::lm(spread ~ membership))
+  stat <- unname(fit[["F value"]][1])
+  p <- unname(fit[["Pr(>F)"]][1])
   violated <- isTRUE(p < 0.05)
   suffix <- if (violated && nzchar(on_violation)) {
     paste0(" \u2014 violated, ", on_violation)

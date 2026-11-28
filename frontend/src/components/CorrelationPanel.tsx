@@ -20,7 +20,7 @@ import {
   runCohensKappa,
   getRawColumns,
 } from "../api";
-import { fmtP } from "../lib/format";
+import { fmtNum, fmtP } from "../lib/format";
 import { describeStale } from "../lib/resultStamp";
 import { staleExportTitle, useStaleGuard } from "../lib/staleGuard";
 import type { PlotData, PlotCaptureHandle } from "../lib/plotTypes";
@@ -211,9 +211,9 @@ function PairwiseTab({ sessionId, columns, defaultColumns }: { sessionId: string
   const pairHeaders = ["Variable 1", "Variable 2", "r / ρ", "95% CI Low", "95% CI High", "p", "n", "Method", "Stars"];
   const pairRows = results.map((res) => [
     res.var1, res.var2,
-    res.r.toFixed(4),
-    res.ci_low.toFixed(4),
-    res.ci_high.toFixed(4),
+    fmtNum(res.r, 4, ""),
+    fmtNum(res.ci_low, 4, ""),
+    fmtNum(res.ci_high, 4, ""),
     fmtP(res.p),
     String(res.n),
     res.method,
@@ -444,7 +444,7 @@ function PairwiseTab({ sessionId, columns, defaultColumns }: { sessionId: string
                       {highCorr && <span className="ml-1 text-amber-500" title="High collinearity (|r| ≥ 0.70)">⚠</span>}
                     </td>
                     <td className="px-2 py-1 text-gray-400 font-mono text-[10px] whitespace-nowrap">
-                      [{res.ci_low.toFixed(2)}, {res.ci_high.toFixed(2)}]
+                      [{fmtNum(res.ci_low, 2)}, {fmtNum(res.ci_high, 2)}]
                     </td>
                     <td className={`px-2 py-1 font-mono ${res.p < 0.05 ? "text-indigo-600 font-semibold" : "text-gray-400"}`}>
                       {fmtP(res.p)}
@@ -493,7 +493,7 @@ function PairwiseTab({ sessionId, columns, defaultColumns }: { sessionId: string
               <span className="ml-1 text-amber-500 font-semibold">{starsFor(active.p)}</span>
             </span>
             <span className="text-gray-500">
-              95% CI: <span className="text-gray-700 font-mono font-semibold">[{active.ci_low.toFixed(3)}, {active.ci_high.toFixed(3)}]</span>
+              95% CI: <span className="text-gray-700 font-mono font-semibold">[{fmtNum(active.ci_low, 3)}, {fmtNum(active.ci_high, 3)}]</span>
             </span>
             <span className="text-gray-500">
               <i>p</i> = <span className={sig(active.p)}>{fmtP(active.p)}</span>
@@ -1012,7 +1012,7 @@ function ICCTab({ sessionId, columns, defaultColumns }: { sessionId: string; col
     if (!data) return;
     const header = ["ICC", "95% CI Low", "95% CI High", "F stat", "p", "n", "k", "Agreement", "Unit", "Interpretation"];
     const row = [
-      data.icc.toFixed(4),
+      fmtNum(data.icc, 4, ""),
       data.ci_low?.toFixed(4) ?? "",
       data.ci_high?.toFixed(4) ?? "",
       data.f_stat?.toFixed(4) ?? "",
@@ -1118,7 +1118,7 @@ function ICCTab({ sessionId, columns, defaultColumns }: { sessionId: string; col
       </div>
       <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-center">
         <p className="text-[10px] font-semibold text-indigo-900 uppercase">Intraclass Correlation (ICC)</p>
-        <p className="text-3xl font-bold font-mono text-indigo-700 mt-1">{data.icc.toFixed(3)}</p>
+        <p className="text-3xl font-bold font-mono text-indigo-700 mt-1">{fmtNum(data.icc, 3)}</p>
       </div>
       <div className="space-y-1.5 bg-gray-50 p-3 rounded-xl border border-gray-100">
         <p className="text-gray-500 flex justify-between">
@@ -1142,7 +1142,7 @@ function ICCTab({ sessionId, columns, defaultColumns }: { sessionId: string; col
         <p className="text-gray-400 text-[10px] font-mono text-right mt-1"><i>n</i> = {data.n} subjects</p>
       </div>
       <InfoBanner>
-        ICC = {data.icc.toFixed(3)} — {data.interpretation} agreement.{" "}
+        ICC = {fmtNum(data.icc, 3)} — {data.interpretation} agreement.{" "}
         {data.agreement === "consistency" ? "Consistency does not assess systematic rater bias." : "Interpret with selected rater set and measurement context."}
       </InfoBanner>
       <div className="text-[10px] text-gray-400 pt-2 leading-tight border-t border-gray-100">
@@ -1232,8 +1232,8 @@ function PartialTab({ sessionId, columns, defaultColumns }: { sessionId: string;
     if (!data) return;
     downloadCSV("partial_correlation.csv", [
       ["Variable 1", "Variable 2", "Controls", "Method", data.label, "95% CI Low", "95% CI High", "df", "p", "n"],
-      [var1, var2, data.controls.join("; "), data.method, data.r.toFixed(4),
-       data.ci_low.toFixed(4), data.ci_high.toFixed(4), String(data.df), fmtP(data.p), String(data.n)],
+      [var1, var2, data.controls.join("; "), data.method, fmtNum(data.r, 4, ""),
+       fmtNum(data.ci_low, 4, ""), fmtNum(data.ci_high, 4, ""), String(data.df), fmtP(data.p), String(data.n)],
     ]);
   };
 

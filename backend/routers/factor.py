@@ -179,6 +179,8 @@ def factor_pca(req: FactorPCARequest):
     if missing:
         raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
         
+    if len(set(req.items)) != len(req.items):
+        raise HTTPException(status_code=422, detail="Factor Analysis / PCA items must be distinct columns.")
     if len(req.items) < 3:
         raise HTTPException(status_code=400, detail="Factor Analysis requires at least 3 variables.")
         

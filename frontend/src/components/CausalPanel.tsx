@@ -6,7 +6,7 @@ import { useStampedResult } from "../hooks/useStampedResult";
 import ResultExporter from "./ResultExporter";
 import StaleResultNotice from "./StaleResultNotice";
 import StaleGuard from "./StaleGuard";
-import { fmtP } from "../lib/format";
+import { fmtNum, fmtP } from "../lib/format";
 import { describeStale } from "../lib/resultStamp";
 
 type Method = "iv" | "mediation" | "target" | "did" | "rdd" | "dag" | "sem" | "sensitivity";
@@ -208,11 +208,11 @@ function IVTab() {
               <div className="text-[11px] text-gray-500 mt-2"><i>n</i> = {result.n}</div>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Tile label="IV effect (2SLS)" value={result.iv_estimate.estimate.toFixed(4)}
-                sub={<>95% CI {result.iv_estimate.ci_low.toFixed(3)}–{result.iv_estimate.ci_high.toFixed(3)} · <i>p</i>={fmtP(result.iv_estimate.p)}</>}
+              <Tile label="IV effect (2SLS)" value={fmtNum(result.iv_estimate.estimate, 4)}
+                sub={<>95% CI {fmtNum(result.iv_estimate.ci_low, 3)}–{fmtNum(result.iv_estimate.ci_high, 3)} · <i>p</i>={fmtP(result.iv_estimate.p)}</>}
                 tone="text-emerald-600" />
-              <Tile label="Naive OLS" value={result.ols_estimate.estimate.toFixed(4)} sub={<><i>p</i>={fmtP(result.ols_estimate.p)}</>} />
-              <Tile label="First-stage F" value={result.first_stage.f_stat.toFixed(1)}
+              <Tile label="Naive OLS" value={fmtNum(result.ols_estimate.estimate, 4)} sub={<><i>p</i>={fmtP(result.ols_estimate.p)}</>} />
+              <Tile label="First-stage F" value={fmtNum(result.first_stage.f_stat, 1)}
                 sub={result.first_stage.weak_instruments ? "WEAK (<10)" : "adequate (≥10)"}
                 tone={result.first_stage.weak_instruments ? "text-amber-600" : "text-emerald-600"} />
               <Tile label="Wu-Hausman" value={<><i>p</i>={fmtP(result.wu_hausman.p)}</>}
@@ -334,12 +334,12 @@ function MediationTab() {
               <div className="text-[11px] text-gray-500 mt-2"><i>n</i> = {result.n}</div>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Tile label="Indirect (ACME)" value={result.effects.acme.toFixed(4)}
+              <Tile label="Indirect (ACME)" value={fmtNum(result.effects.acme, 4)}
                 sub={result.effects.acme_ci ? `95% CI ${result.effects.acme_ci[0]} to ${result.effects.acme_ci[1]}` : undefined}
                 tone={result.acme_significant ? "text-emerald-600" : "text-gray-900"} />
-              <Tile label="Direct (ADE)" value={result.effects.ade.toFixed(4)}
+              <Tile label="Direct (ADE)" value={fmtNum(result.effects.ade, 4)}
                 sub={result.effects.ade_ci ? `95% CI ${result.effects.ade_ci[0]} to ${result.effects.ade_ci[1]}` : undefined} />
-              <Tile label="Total effect" value={result.effects.total.toFixed(4)} />
+              <Tile label="Total effect" value={fmtNum(result.effects.total, 4)} />
               <Tile label="Proportion mediated"
                 value={result.effects.proportion_mediated != null ? (result.effects.proportion_mediated * 100).toFixed(1) + "%" : "—"}
                 sub={<>Sobel <i>p</i>={fmtP(result.sobel.p)}</>} />

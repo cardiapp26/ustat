@@ -147,3 +147,79 @@ def test_method_appendix_states_the_weighting(client):
     import docx
     text = " ".join(p.text for p in docx.Document(io.BytesIO(r.content)).paragraphs)
     assert "weighted by 'count' as frequency weights" in text
+
+
+def test_weighted_column_summary_matches_long_data_without_crashing(client):
+    sid = _sid("colsum")
+    long_sid = _sid("colsum_long", _long(AGG))
+    assert client.post(f"/api/sessions/{sid}/weight_cases", json={"column": "count"}).status_code == 200
+
+    res_w = client.get(f"/api/stats/{sid}/column_summary", params={"column": "sbp", "kind": "numeric"})
+    res_l = client.get(f"/api/stats/{long_sid}/column_summary", params={"column": "sbp", "kind": "numeric"})
+    assert res_w.status_code == 200, res_w.text
+    assert res_l.status_code == 200, res_l.text
+    w, l = res_w.json(), res_l.json()
+    assert w["n"] == l["n"] == 13
+    assert w["mean"] == pytest.approx(l["mean"], rel=1e-12)
+    assert len(w["normality_deviants"]) <= 10
+
+
+def test_weighted_psm_and_survival_encodings_do_not_crash_on_duplicate_index(client):
+    rng = np.random.default_rng(7)
+    n = 30
+    df = pd.DataFrame({
+        "treat": [0, 1] * (n // 2),
+        "event": rng.binomial(1, 0.5, n),
+        "time": np.round(rng.uniform(2.0, 36.0, n), 2),
+        "age": np.round(rng.normal(60, 9, n), 1),
+        "sex": rng.choice(["M", "F"], n),
+        "count": rng.choice([1, 2, 3], n),
+    })
+    sid = _sid("psm_surv", df)
+    assert client.post(f"/api/sessions/{sid}/weight_cases", json={"column": "count"}).status_code == 200
+
+    r_psm = client.post("/api/models/psm", json={
+        "session_id": sid, "treatment_col": "treat", "covariates": ["age", "sex"],
+        "outcome_col": "event", "outcome_type": "binary",
+    })
+    assert r_psm.status_code == 200, r_psm.text
+
+    r_rcs = client.post("/api/models/survival/cox_rcs", json={
+        "session_id": sid, "duration_col": "time", "event_col": "event",
+        "spline_terms": [{"column": "age", "df": 3}], "covariates": ["sex"],
+    })
+    assert r_rcs.status_code == 200, r_rcs.text
+
+    r_hor = client.post("/api/models/survival/cox_horizons", json={
+        "session_id": sid, "duration_col": "time", "event_col": "event",
+        "predictor": "treat", "covariates": ["age", "sex"], "horizons": [12, 24],
+    })
+    assert r_hor.status_code == 200, r_hor.text
+
+
+def test_weighted_subject_trajectory_models_refuse_row_replication_cleanly(client):
+    df = pd.DataFrame({
+        "subj": ["S1", "S1", "S2", "S2", "S3", "S3", "S4", "S4", "S5", "S5"],
+        "visit": ["V1", "V2"] * 5,
+        "start_t": [0.0, 3.0] * 5,
+        "stop_t": [3.0, 6.0] * 5,
+        "ev": [0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+        "y": [10.0, 12.0, 11.0, 14.0, 9.0, 11.0, 13.0, 15.0, 8.0, 10.0],
+        "count": [2, 2, 1, 1, 2, 2, 1, 1, 2, 2],
+    })
+    sid = _sid("traj_wt", df)
+    assert client.post(f"/api/sessions/{sid}/weight_cases", json={"column": "count"}).status_code == 200
+
+    r_tv = client.post("/api/models/survival/cox_tv", json={
+        "session_id": sid, "id_col": "subj", "start_col": "start_t",
+        "stop_col": "stop_t", "event_col": "ev", "predictors": ["y"],
+    })
+    assert r_tv.status_code == 422
+    assert "Weight Cases" in r_tv.json()["detail"]
+
+    r_rm = client.post("/api/repeated/rm_anova", json={
+        "session_id": sid, "subject_col": "subj", "within_col": "visit", "value_col": "y",
+    })
+    assert r_rm.status_code == 422
+    assert "Weight Cases" in r_rm.json()["detail"]
+

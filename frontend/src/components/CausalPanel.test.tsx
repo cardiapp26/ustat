@@ -456,4 +456,30 @@ describe('CausalPanel', () => {
       await waitFor(() => expect(screen.getByText('ci_low must be < ci_high')).toBeInTheDocument())
     })
   })
+
+  it('IV tab: renders gracefully when CI or first-stage F are null instead of crashing on .toFixed()', async () => {
+    installSession(fourColSession())
+    server.use(
+      http.post('/api/causal/iv_2sls', () =>
+        HttpResponse.json({
+          result_text: 'Degenerate first stage.',
+          n: 3,
+          iv_estimate: { estimate: null, ci_low: null, ci_high: null, p: null },
+          ols_estimate: { estimate: 0.5, p: 0.02 },
+          first_stage: { f_stat: null, weak_instruments: true },
+          wu_hausman: { p: null, endogenous: false },
+          sargan: null,
+        }),
+      ),
+    )
+
+    const user = userEvent.setup()
+    render(<CausalPanel />)
+    await user.selectOptions(selectAfterLabel('Outcome (continuous)'), 'Y')
+    await user.selectOptions(selectAfterLabel('Endogenous exposure'), 'X')
+    await user.click(checkboxInGroup('Instrument(s)', 'Z'))
+    await user.click(screen.getByRole('button', { name: 'Run 2SLS' }))
+
+    expect(await screen.findByText('Degenerate first stage.')).toBeInTheDocument()
+  })
 })

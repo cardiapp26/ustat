@@ -646,8 +646,10 @@ def linear_mixed_model(req: LMMRequest):
             ),
         )
 
-    cols = [req.outcome, req.group_col] + req.fixed_effects
-    df = apply_imputation(df_full, cols, req.imputation or "listwise")
+    if req.outcome == req.group_col or req.outcome in req.fixed_effects:
+        raise HTTPException(status_code=422, detail="Outcome cannot also appear as the grouping variable or a fixed effect.")
+    cols = list(dict.fromkeys([req.outcome, req.group_col] + req.fixed_effects))
+    df = apply_imputation(df_full, cols, req.imputation or "listwise").reset_index(drop=True)
     n_excluded = n_total - len(df)
 
     # With one row per group the random intercept and the residual are the same
@@ -667,14 +669,35 @@ def linear_mixed_model(req: LMMRequest):
     outcome_vals = df[req.outcome].dropna().unique()
     is_binary = set(outcome_vals.tolist()) <= {0, 1, 0.0, 1.0}
 
-    def safe(c: str) -> str:
-        return re.sub(r"[^0-9a-zA-Z_]", "_", c)
+    rename: dict[str, str] = {}
+    rev_rename: dict[str, str] = {}
+    used_names: set[str] = set()
+    for c in cols:
+        base = re.sub(r"[^0-9a-zA-Z_]", "_", c)
+        if not base or base[0].isdigit():
+            base = f"c_{base}"
+        cand = base
+        k = 2
+        while cand in used_names:
+            cand = f"{base}_{k}"
+            k += 1
+        used_names.add(cand)
+        rename[c] = cand
+        rev_rename[cand] = c
 
-    rename = {c: safe(c) for c in cols}
+    def _display_term(var_str: str) -> str:
+        if var_str in rev_rename:
+            return rev_rename[var_str]
+        if "[" in var_str:
+            head, tail = var_str.split("[", 1)
+            if head in rev_rename:
+                return f"{rev_rename[head]}[{tail}"
+        return var_str
+
     df_r = df.rename(columns=rename)
-    outcome_s = safe(req.outcome)
-    group_s   = safe(req.group_col)
-    fe_s      = [safe(f) for f in req.fixed_effects]
+    outcome_s = rename[req.outcome]
+    group_s   = rename[req.group_col]
+    fe_s      = [rename[f] for f in dict.fromkeys(req.fixed_effects)]
     formula   = f"{outcome_s} ~ " + (" + ".join(fe_s) if fe_s else "1")
 
     if is_binary:
@@ -694,7 +717,7 @@ def linear_mixed_model(req: LMMRequest):
             p_val = float(result.pvalues[var])
             est   = float(result.params[var])
             coefs.append({
-                "variable": str(var),
+                "variable": _display_term(str(var)),
                 "estimate": round(est, 6),
                 "exp_estimate": round(float(np.exp(est)), 4),
                 "se": round(float(result.bse[var]), 6),
@@ -733,7 +756,7 @@ def linear_mixed_model(req: LMMRequest):
     coefs = []
     for var in model.fe_params.index:
         coefs.append({
-            "variable": str(var),
+            "variable": _display_term(str(var)),
             "estimate": float(model.fe_params[var]),
             "se": float(model.bse_fe[var]),
             "z": float(model.tvalues[var]),

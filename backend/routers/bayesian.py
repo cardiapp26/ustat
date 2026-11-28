@@ -178,6 +178,8 @@ def run_bayesian_ttest_one(df: pd.DataFrame, req: BayesianRequest):
 def run_bayesian_ttest_paired(df: pd.DataFrame, req: BayesianRequest):
     if not req.predictor:
         raise HTTPException(400, "Predictor (second paired column) required.")
+    if req.outcome == req.predictor:
+        raise HTTPException(422, "Outcome and predictor must be two distinct columns.")
     pair = df[[req.outcome, req.predictor]].dropna()
     x1 = pd.to_numeric(pair[req.outcome], errors="coerce").values
     x2 = pd.to_numeric(pair[req.predictor], errors="coerce").values
@@ -318,6 +320,8 @@ def run_bayesian_ttest_ind(df: pd.DataFrame, req: BayesianRequest):
 def run_bayesian_correlation(df: pd.DataFrame, req: BayesianRequest):
     if not req.predictor:
         raise HTTPException(400, "Predictor variable required.")
+    if req.outcome == req.predictor:
+        raise HTTPException(422, "Outcome and predictor must be two distinct columns.")
     pair = df[[req.outcome, req.predictor]].dropna()
     x = pd.to_numeric(pair[req.outcome], errors="coerce").values
     y = pd.to_numeric(pair[req.predictor], errors="coerce").values

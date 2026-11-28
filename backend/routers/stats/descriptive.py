@@ -522,18 +522,19 @@ def column_summary(session_id: str, column: str, kind: Optional[str] = None):
         z_extremes = []
         normality_deviants = []
         if std_val > 0 and n_clean >= 3:
-            z_series = (s_clean - mean_val) / std_val
-            s_sorted_idx = s_clean.sort_values().index
-            s_sorted_vals = s_clean.loc[s_sorted_idx].values
+            s_sorted = s_clean.sort_values()
+            s_sorted_idx = s_sorted.index.to_numpy()
+            s_sorted_vals = s_sorted.to_numpy()
 
             all_points_info = []
-            for i, idx in enumerate(s_sorted_idx):
+            for i in range(len(s_sorted_vals)):
+                idx = s_sorted_idx[i]
                 val = float(s_sorted_vals[i])
                 rank = i + 1
                 theo_q = float(scipy_stats.norm.ppf((rank - 0.375) / (n_clean + 0.25)))
                 expected_val = mean_val + std_val * theo_q
                 residual = val - expected_val
-                z = float(z_series[idx])
+                z = (val - mean_val) / std_val
 
                 info = {
                     "row": int(idx) + 1,

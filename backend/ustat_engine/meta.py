@@ -112,8 +112,12 @@ def _study_effect(s: "_S", measure: str, cc: float) -> tuple:
     # Option C — raw 2×2
     if s.e1 is not None and s.n1 is not None and s.e2 is not None and s.n2 is not None:
         a, n1, c, n2 = float(s.e1), float(s.n1), float(s.e2), float(s.n2)
+        if n1 <= 0 or n2 <= 0 or a < 0 or c < 0 or a > n1 or c > n2:
+            raise EngineError(f"Study '{s.label}' has invalid 2x2 counts (require 0 <= events <= n and n > 0).", status_hint=422)
         b, d = n1 - a, n2 - c
         if min(a, b, c, d) == 0:
+            if cc <= 0 and measure.upper() in ("OR", "RR"):
+                raise EngineError(f"Study '{s.label}' has a zero cell in the 2x2 table; {measure.upper()} requires a positive continuity correction (cc > 0).", status_hint=422)
             a, b, c, d = a + cc, b + cc, c + cc, d + cc
             n1, n2 = a + b, c + d
         if measure.upper() == "OR":
@@ -462,6 +466,8 @@ def meta_regression(params: dict) -> dict:
     y = np.array([r["y"] for r in rows])
     v = np.array([r["v"] for r in rows])
     x = np.array([float(r["moderator"]) for r in rows])
+    if np.ptp(x) == 0:
+        raise EngineError("Moderator has zero variance across studies; meta-regression requires at least two distinct moderator values.", status_hint=422)
     tau2 = _tau2_est(y, v, req.tau2_method)
     w = 1.0 / (v + tau2)
 

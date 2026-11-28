@@ -267,6 +267,8 @@ class FriedmanRequest(BaseModel):
 
 @router.post("/friedman")
 def friedman(req: FriedmanRequest):
+    if len(set(req.columns)) != len(req.columns):
+        raise HTTPException(422, "Friedman test columns must be distinct.")
     if len(req.columns) < 3:
         raise HTTPException(400, "Friedman test requires at least 3 repeated measures.")
     df = _get_df(req.session_id)
@@ -355,6 +357,15 @@ class RMAnovaRequest(BaseModel):
 def rm_anova(req: RMAnovaRequest):
     from statsmodels.stats.anova import AnovaRM
 
+    if store.get_weight(req.session_id) is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Weight Cases (frequency row replication) cannot be applied to "
+                "repeated-measures ANOVA because repeating rows creates duplicate "
+                "observations within the same subject and visit. Clear Weight Cases first."
+            ),
+        )
     df = _get_df(req.session_id)
     cols = [req.subject_col, req.within_col, req.value_col]
     for c in cols:
@@ -561,6 +572,15 @@ def mixed_anova(req: MixedAnovaRequest):
     import statsmodels.formula.api as smf
     from statsmodels.stats.anova import anova_lm
 
+    if store.get_weight(req.session_id) is not None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Weight Cases (frequency row replication) cannot be applied to "
+                "mixed ANOVA because repeating rows creates duplicate observations "
+                "within the same subject and visit. Clear Weight Cases first."
+            ),
+        )
     df = _get_df(req.session_id)
     cols = [req.subject_col, req.within_col, req.between_col, req.value_col]
     for c in cols:
