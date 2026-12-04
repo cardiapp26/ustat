@@ -127,11 +127,8 @@ ustat_gray <- function(params, frame) {
     n = length(time),
     n_excluded = n_dropped,
     engine = "R cmprsk::cuminc (rho = 0)",
-    r_code = paste0(
-      "library(cmprsk)\n",
-      "ci <- cuminc(ftime = df$", req$duration_col, ", fstatus = df$", req$event_col,
-      ", group = df$", req$group_col, ", cencode = ", req$censor_code, ")\n",
-      "ci$Tests"
+    r_code = ustat_r_gray_text(
+      req$duration_col, req$event_col, req$group_col, req$censor_code
     )
   )
 }

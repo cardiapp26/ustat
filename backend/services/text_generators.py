@@ -11,7 +11,7 @@ payload.
 The rest of the generators stay here until their analyses follow.
 """
 
-from ustat_engine.text.common import _df_str, _es_str, _p_str  # noqa: F401
+from ustat_engine.text.common import _df_str, _es_str, _p_str, r_ident  # noqa: F401
 from ustat_engine.text.ttest import (  # noqa: F401
     methods_ttest_ind,
     methods_ttest_one,
@@ -205,7 +205,7 @@ def results_anova(result: dict) -> str:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def r_chisquare(row_col: str, col_col: str, exact: str | None = None) -> str:
-    tbl = f'table(data${row_col}, data${col_col})'
+    tbl = f'table(data${r_ident(row_col)}, data${r_ident(col_col)})'
     if exact and exact.startswith("Fisher-Freeman-Halton"):
         # R's exact r x c network algorithm, not simulate.p.value: setting a
         # seed in R would not reproduce uSTAT's p anyway, since the two
@@ -223,23 +223,24 @@ def r_chisquare(row_col: str, col_col: str, exact: str | None = None) -> str:
     return f'chisq.test({tbl}, correct = FALSE)'
 
 def r_mannwhitney(col: str, group_col: str) -> str:
-    return f'wilcox.test({col} ~ {group_col}, data = data)'
+    return f'wilcox.test({r_ident(col)} ~ {r_ident(group_col)}, data = data)'
 
 def r_fisher(row_col: str, col_col: str, rxc: bool = False,
              resamples: int | None = None) -> str:
+    tbl = f'table(data${r_ident(row_col)}, data${r_ident(col_col)})'
     if rxc:
         return (
-            f'fisher.test(table(data${row_col}, data${col_col}), '
+            f'fisher.test({tbl}, '
             f'simulate.p.value = TRUE, B = {resamples or 5000})'
         )
-    return f'fisher.test(table(data${row_col}, data${col_col}))'
+    return f'fisher.test({tbl})'
 
 def r_kruskal(col: str, group_col: str) -> str:
-    return f'kruskal.test({col} ~ {group_col}, data = data)'
+    return f'kruskal.test({r_ident(col)} ~ {r_ident(group_col)}, data = data)'
 
 def r_anova(col: str, group_col: str) -> str:
     return (
-        f'model <- aov({col} ~ {group_col}, data = data)\n'
+        f'model <- aov({r_ident(col)} ~ {r_ident(group_col)}, data = data)\n'
         f'summary(model)\n'
         f'TukeyHSD(model)'
     )

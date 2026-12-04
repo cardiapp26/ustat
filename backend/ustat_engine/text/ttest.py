@@ -10,7 +10,7 @@ lives here rather than being reconstructed by whoever renders the result.
 """
 from __future__ import annotations
 
-from .common import _df_str, _es_str
+from .common import _df_str, _es_str, r_ident
 from .numbers import format_p_clause
 
 
@@ -74,11 +74,11 @@ def r_ttest_ind(col: str, group_col: str, welch: bool = False) -> str:
     Emitting TRUE for a Welch result made the snippet irreproducible.
     """
     var_equal = "FALSE" if welch else "TRUE"
-    return f't.test({col} ~ {group_col}, data = data, var.equal = {var_equal})'
+    return f't.test({r_ident(col)} ~ {r_ident(group_col)}, data = data, var.equal = {var_equal})'
 
 
 def r_ttest_one(col: str, mu: float) -> str:
-    return f't.test(data${col}, mu = {mu})'
+    return f't.test(data${r_ident(col)}, mu = {mu})'
 
 
 __all__ = [

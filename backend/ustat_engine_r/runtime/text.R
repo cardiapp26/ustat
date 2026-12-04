@@ -161,19 +161,54 @@ ustat_results_ttest_one_text <- function(result) {
   )
 }
 
+USTAT_R_RESERVED <- c(
+  "if", "else", "repeat", "while", "function", "for", "in", "next", "break",
+  "TRUE", "FALSE", "NULL", "Inf", "NaN", "NA",
+  "NA_integer_", "NA_real_", "NA_complex_", "NA_character_"
+)
+
+# Mirror of ustat_engine/text/common.py::r_ident. Plain ASCII identifiers stay
+# bare; spaces, punctuation, leading digits, non-ASCII letters or reserved
+# words are wrapped in backticks so R's parser accepts the emitted snippet.
+ustat_r_ident_text <- function(name) {
+  s <- as.character(name)[1L]
+  is_plain <- grepl(
+    "^(?:[A-Za-z][A-Za-z0-9._]*|\\.(?:[A-Za-z._][A-Za-z0-9._]*)?)$",
+    s,
+    perl = TRUE
+  )
+  if (is_plain && !(s %in% USTAT_R_RESERVED)) {
+    return(s)
+  }
+  escaped <- gsub("`", "\\`", gsub("\\", "\\\\", s, fixed = TRUE), fixed = TRUE)
+  paste0("`", escaped, "`")
+}
+
 # var.equal = TRUE is Student's pooled-variance test; Welch needs FALSE. The
 # snippet is the reproducibility claim, so it is generated from the same
 # use_welch the test actually took rather than reconstructed by whoever renders
 # the result.
 ustat_r_ttest_ind_text <- function(col, group_col, welch = FALSE) {
   paste0(
-    "t.test(", col, " ~ ", group_col, ", data = data, var.equal = ",
+    "t.test(", ustat_r_ident_text(col), " ~ ", ustat_r_ident_text(group_col),
+    ", data = data, var.equal = ",
     if (welch) "FALSE" else "TRUE", ")"
   )
 }
 
 ustat_r_ttest_one_text <- function(col, mu_text) {
-  paste0("t.test(data$", col, ", mu = ", mu_text, ")")
+  paste0("t.test(data$", ustat_r_ident_text(col), ", mu = ", mu_text, ")")
+}
+
+ustat_r_gray_text <- function(duration_col, event_col, group_col, censor_code) {
+  paste0(
+    "library(cmprsk)\n",
+    "ci <- cuminc(ftime = df$", ustat_r_ident_text(duration_col),
+    ", fstatus = df$", ustat_r_ident_text(event_col),
+    ", group = df$", ustat_r_ident_text(group_col),
+    ", cencode = ", censor_code, ")\n",
+    "ci$Tests"
+  )
 }
 
 # ---------------------------------------------------------------------------
