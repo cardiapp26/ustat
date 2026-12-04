@@ -113,6 +113,9 @@ def _hosmer_lemeshow(y: np.ndarray, probs: np.ndarray, n_groups: int = 10) -> di
 
 def _fit_logistic(df: pd.DataFrame, outcome: str, predictors: List[str]):
     """Fit logistic regression and return model + predicted probabilities."""
+    missing = [c for c in [outcome] + list(predictors) if c not in df.columns]
+    if missing:
+        raise HTTPException(400, f"Columns not found: {missing}")
     X = pd.get_dummies(df[predictors], drop_first=True).astype(float)
     X = sm.add_constant(X)
     y = df[outcome].astype(float)

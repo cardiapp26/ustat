@@ -302,6 +302,10 @@ def kaplan_meier(req: KMRequest):
     df_full = _get_df(req.session_id)
     n_total = len(df_full)
 
+    missing_req = [c for c in (req.duration_col, req.event_col) if c not in df_full.columns]
+    if missing_req:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_req}")
+
     df_full = df_full.copy()
     df_full[req.duration_col] = pd.to_numeric(df_full[req.duration_col], errors="coerce")
     df_full[req.event_col] = pd.to_numeric(df_full[req.event_col], errors="coerce")

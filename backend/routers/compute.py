@@ -2125,15 +2125,13 @@ class AddRowRequest(BaseModel):
 
 @router.post("/{session_id}/add_row")
 def add_row(session_id: str, req: AddRowRequest):
-    df = _get_df(session_id)
-    # New row with all NaN/None values
-    new_row = pd.DataFrame([{col: None for col in df.columns}])
-    if req.position < 0 or req.position >= len(df):
-        df = pd.concat([df, new_row], ignore_index=True)
+    df = _get_df(session_id).reset_index(drop=True)
+    n = len(df)
+    if req.position < 0 or req.position >= n:
+        df = df.reindex(range(n + 1))
     else:
-        top = df.iloc[:req.position]
-        bottom = df.iloc[req.position:]
-        df = pd.concat([top, new_row, bottom], ignore_index=True)
+        order = list(range(req.position)) + [n] + list(range(req.position, n))
+        df = df.reindex(order).reset_index(drop=True)
     store.save(session_id, df)
     store.log_action(session_id, "add_row", {"position": req.position})
     return {"rows": len(df), "position": req.position}
@@ -2202,14 +2200,20 @@ def paste_rows(session_id: str, req: PasteRequest):
     if req.mode == "replace":
         df = pasted
     else:
-        # Append — align columns (add missing as NaN, ignore extra)
-        for col in df.columns:
-            if col not in pasted.columns:
-                pasted[col] = None
+        # Append — align columns without pd.concat all-NA FutureWarning.
+        base = df.reset_index(drop=True).copy()
+        n_base = len(base)
+        n_add = len(pasted)
         for col in pasted.columns:
-            if col not in df.columns:
-                df[col] = None
-        df = pd.concat([df, pasted[df.columns]], ignore_index=True)
+            if col not in base.columns:
+                base[col] = np.nan
+        base = base.reindex(range(n_base + n_add))
+        for col in pasted.columns:
+            vals = pasted[col].to_numpy()
+            if pd.api.types.is_numeric_dtype(base[col].dtype) and not pd.api.types.is_numeric_dtype(pasted[col].dtype):
+                base[col] = base[col].astype(object)
+            base.iloc[n_base:, base.columns.get_loc(col)] = vals
+        df = base
 
     store.save(session_id, df)
     store.log_action(session_id, "paste_rows", {"n_pasted": len(pasted), "mode": req.mode})

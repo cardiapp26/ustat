@@ -2370,6 +2370,9 @@ def dumbbell(req: DumbbellRequest):
 @router.post("/boxplot")
 def boxplot(req: ChartRequest):
     df = _get_df(req.session_id)
+    missing = [c for c in ([req.x] + ([req.color] if req.color else [])) if c not in df.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
     if req.color:
         result = []
         for grp, sub in df.groupby(req.color):

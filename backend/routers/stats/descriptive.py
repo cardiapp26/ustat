@@ -933,6 +933,8 @@ def table1(req: Table1Request):
     groups = None
     group_labels = []
     group_ns: dict = {}
+    if req.group_column and req.group_column not in df.columns:
+        raise HTTPException(status_code=400, detail=f"Column '{req.group_column}' not found")
     if req.group_column and req.group_column in df.columns:
         cleaned_group = clean_two_level(df[req.group_column])
         df[req.group_column] = cleaned_group.series
@@ -950,6 +952,12 @@ def table1(req: Table1Request):
     # "overall" is still honoured when asked for explicitly.
     requested_mode = (req.normality_mode or "").strip().lower() or None
     normality_mode = requested_mode or ("within_group" if groups is not None else "overall")
+
+    missing_vars = [v for v in req.variables if v not in df.columns]
+    if req.variables and len(missing_vars) == len(req.variables):
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_vars}")
+    for mv in missing_vars:
+        warnings.append(f"Column '{mv}' not found in dataset and was skipped.")
 
     for var in req.variables:
         if var not in df.columns:

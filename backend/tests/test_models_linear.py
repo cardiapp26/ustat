@@ -170,3 +170,29 @@ def test_melt(client):
     b = r.json()
     assert b["rows"] == n * 3
     assert b["time_var"] == "visit"
+
+
+def test_melt_preserves_all_columns_on_wide_dataset(client):
+    """Wide datasets (>20 extra columns) must not silently drop columns on melt."""
+    data = {"PID": np.arange(10), "t0": np.arange(10.0), "t1": np.arange(10.0) + 1}
+    for i in range(47):
+        data[f"col_{i:02d}"] = np.arange(10.0) + i
+    df = pd.DataFrame(data)
+    assert df.shape == (10, 50)
+    msid = make_session(df, "tlin_melt_50")
+    r = client.post(
+        "/api/models/melt",
+        json={"session_id": msid, "id_col": "PID", "value_cols": ["t0", "t1"],
+              "time_var_name": "visit", "value_var_name": "val"},
+    )
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["rows"] == 20
+    # 1 id + 47 other + 2 melted (visit, val) = 50 columns preserved
+    assert len(b["columns"]) == 50
+    assert "col_46" in b["columns"]
+    # Undo must restore original 10x50 shape
+    ru = client.post(f"/api/sessions/{msid}/undo")
+    assert ru.status_code == 200, ru.text
+    assert ru.json()["rows"] == 10
+    assert len(ru.json()["columns"]) == 50

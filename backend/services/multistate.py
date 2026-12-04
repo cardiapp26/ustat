@@ -952,11 +952,11 @@ def compute_multistate_prediction_error(
             continue
 
         pred_row = predicted_probs.loc[t].values
-        states = [int(c.split("_")[1]) for c in predicted_probs.columns]
+        states = [int(float(c.split("_")[1])) for c in predicted_probs.columns]
 
         sq_errors = []
         for _, row in at_risk.iterrows():
-            obs_state = int(row[state_col])
+            obs_state = int(float(row[state_col]))
             indicator = np.array([1.0 if s == obs_state else 0.0 for s in states])
             sq = np.sum((pred_row - indicator) ** 2)
             sq_errors.append(sq)

@@ -62,6 +62,9 @@ def _sanitize(obj):
 
 
 def _two_level_work(df: pd.DataFrame, value_col: str, group_col: str) -> tuple[pd.DataFrame, list]:
+    missing = [c for c in (value_col, group_col) if c not in df.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
     work = df[[value_col, group_col]].copy()
     cleaned = clean_two_level(work[group_col])
     work[group_col] = cleaned.series
@@ -72,6 +75,9 @@ def _two_level_work(df: pd.DataFrame, value_col: str, group_col: str) -> tuple[p
 def _clean_crosstab_work(df: pd.DataFrame, row_col: str, col_col: str) -> tuple[pd.DataFrame, list]:
     if row_col == col_col:
         raise HTTPException(status_code=400, detail="Row and column variables must be different columns.")
+    missing = [c for c in (row_col, col_col) if c not in df.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
     work = df[[row_col, col_col]].copy()
     warnings = []
     for col in (row_col, col_col):
@@ -109,7 +115,12 @@ def ttest(req: TTestRequest):
     t-test" is on the other side of `adapt`, which is what makes the local run
     and this one the same computation rather than two that agree so far.
     """
-    return adapt(engine_ttest.run_ttest, _get_df(req.session_id), req.model_dump())
+    df = _get_df(req.session_id)
+    cols = [req.column] + ([req.group_column] if req.group_column else [])
+    missing = [c for c in cols if c not in df.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
+    return adapt(engine_ttest.run_ttest, df, req.model_dump())
 
 
 # ── 2. Chi-Square ──────────────────────────────────────────────────────────────
@@ -349,6 +360,9 @@ class AnovaRequest(BaseModel):
 @router.post("/anova")
 def anova(req: AnovaRequest):
     df = _get_df(req.session_id)
+    missing = [c for c in (req.column, req.group_column) if c not in df.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
     grp_dict = {str(name): g[req.column].dropna().astype(float).values
                 for name, g in df.groupby(req.group_column)}
     group_arrays = list(grp_dict.values())

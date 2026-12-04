@@ -9,6 +9,7 @@ from typing import List, Optional, Literal
 
 from services import store
 from services.impute import apply_imputation
+from services.text_generators import r_ident
 from services.missing_data_sensitivity import (
     simulate_missingness,
     delta_adjustment_sensitivity,
@@ -58,6 +59,9 @@ def logistic_diagnostics(req: LogisticDiagRequest):
 
     df_full = _get_df(req.session_id)
     all_cols = [req.outcome] + req.predictors
+    missing_cols = [c for c in all_cols if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(400, f"Columns not found: {missing_cols}")
     df = apply_imputation(df_full, all_cols, req.imputation or "listwise").copy()
 
     if len(df) < len(req.predictors) + 10:
@@ -210,10 +214,10 @@ def logistic_diagnostics(req: LogisticDiagRequest):
     ]
 
     # ── r_code ───────────────────────────────────────────────────────────────
-    pred_formula = " + ".join(req.predictors)
+    pred_formula = " + ".join(r_ident(p) for p in req.predictors)
     r_code = (
         f"library(ResourceSelection)\n"
-        f"model <- glm({req.outcome} ~ {pred_formula}, data = data, family = binomial)\n"
+        f"model <- glm({r_ident(req.outcome)} ~ {pred_formula}, data = data, family = binomial)\n"
         f"summary(model)\n"
         f"hoslem.test(model$y, fitted(model), g = 10)  # Hosmer-Lemeshow\n"
         f"library(pROC)\n"
@@ -438,10 +442,10 @@ def cox_diagnostics(req: CoxDiagRequest):
         export_rows.append([f"PH test: {r['variable']} (p)", r["p"]])
 
     # ── r_code ───────────────────────────────────────────────────────────────
-    pred_formula = " + ".join(req.predictors)
+    pred_formula = " + ".join(r_ident(p) for p in req.predictors)
     r_code = (
         f"library(survival)\n"
-        f"model <- coxph(Surv({req.duration_col}, {req.event_col}) ~ {pred_formula}, data = data)\n"
+        f"model <- coxph(Surv({r_ident(req.duration_col)}, {r_ident(req.event_col)}) ~ {pred_formula}, data = data)\n"
         f"summary(model)\n"
         f"cox.zph(model)  # Schoenfeld residuals PH test\n"
         f"concordance(model)  # C-index"
@@ -675,7 +679,10 @@ def _internal_validation_predictors(req: "ValidationRequest", df_full: pd.DataFr
     from sklearn.metrics import roc_auc_score, brier_score_loss
     from sklearn.model_selection import StratifiedKFold, KFold
 
-    is_cox = req.model_type == "cox"
+    model_type = (req.model_type or "binary").lower()
+    if model_type not in ("binary", "logistic", "cox", "survival"):
+        raise HTTPException(422, f"Unsupported model_type '{req.model_type}'. Use 'binary' or 'cox'.")
+    is_cox = model_type in ("cox", "survival")
     if is_cox:
         if not (req.duration_col and req.event_col):
             raise HTTPException(400, "Cox predictors mode needs duration_col and event_col.")
@@ -775,7 +782,7 @@ def _internal_validation_predictors(req: "ValidationRequest", df_full: pd.DataFr
             ),
             "r_code": (
                 f'library(rms)\n'
-                f'f <- lrm({req.outcome} ~ {" + ".join(req.predictors)}, data = data, x = TRUE, y = TRUE)\n'
+                f'f <- lrm({r_ident(req.outcome)} ~ {" + ".join(r_ident(p) for p in req.predictors)}, data = data, x = TRUE, y = TRUE)\n'
                 f'validate(f, B = {n_boot})  # optimism-corrected Dxy → C = Dxy/2 + 0.5, slope'
             ),
         }
@@ -851,7 +858,7 @@ def _internal_validation_predictors(req: "ValidationRequest", df_full: pd.DataFr
         ),
         "r_code": (
             f'library(rms)\n'
-            f'f <- cph(Surv({req.duration_col}, {req.event_col}) ~ {" + ".join(req.predictors)}, '
+            f'f <- cph(Surv({r_ident(req.duration_col)}, {r_ident(req.event_col)}) ~ {" + ".join(r_ident(p) for p in req.predictors)}, '
             f'data = data, x = TRUE, y = TRUE)\n'
             f'validate(f, B = {n_boot})  # optimism-corrected Dxy / C-index'
         ),
@@ -1172,6 +1179,6 @@ def external_validation_logistic(req: ExternalValLogisticRequest):
         "result_text": result_text, "interpretation": result_text,
         "r_code": (
             'library(rms)\n'
-            f'val.prob({req.prob_column}, {req.outcome})  # C (AUC), slope, intercept, Brier, calibration plot'
+            f'val.prob(data${r_ident(req.prob_column)}, data${r_ident(req.outcome)})  # C (AUC), slope, intercept, Brier, calibration plot'
         ),
     }

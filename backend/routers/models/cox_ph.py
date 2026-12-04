@@ -166,14 +166,14 @@ async def cox_regression(req: CoxRequest):
     df_full = _get_df(req.session_id)
     n_total = len(df_full)
 
-    df_full = df_full.copy()
-    df_full[req.duration_col] = pd.to_numeric(df_full[req.duration_col], errors="coerce")
-    df_full[req.event_col] = pd.to_numeric(df_full[req.event_col], errors="coerce")
-
     cox_cols = [req.duration_col, req.event_col] + req.predictors
     missing_cols = [c for c in cox_cols if c not in df_full.columns]
     if missing_cols:
         raise HTTPException(status_code=422, detail=f"Columns not found: {missing_cols}")
+
+    df_full = df_full.copy()
+    df_full[req.duration_col] = pd.to_numeric(df_full[req.duration_col], errors="coerce")
+    df_full[req.event_col] = pd.to_numeric(df_full[req.event_col], errors="coerce")
     imputation_method = req.imputation or "listwise"
     pooled_terms: Optional[dict] = None
     n_imputations_fitted = 0

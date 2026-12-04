@@ -158,6 +158,9 @@ def logistic_regression(
     df_full, scope = store.get_filtered_with_scope(req.session_id)
     if df_full is None or scope is None:
         raise HTTPException(status_code=404, detail="Session not found")
+    missing_cols = [c for c in dict.fromkeys([req.outcome] + req.predictors) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     n_total = len(df_full)
     imputation_method = req.imputation or "listwise"
     cov_type = LOGIT_ROBUST_COV if req.robust_se else "nonrobust"
@@ -541,6 +544,9 @@ def firth_logistic_regression(req: FirthLogisticRequest):
     from sklearn.metrics import roc_auc_score, confusion_matrix
 
     df_full = _get_df(req.session_id)
+    missing_cols = [c for c in dict.fromkeys([req.outcome] + req.predictors) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     n_total = len(df_full)
     df = apply_imputation(df_full, [req.outcome] + req.predictors, req.imputation or "listwise")
     n_excluded = n_total - len(df)
@@ -679,6 +685,9 @@ def firth_logistic_regression(req: FirthLogisticRequest):
 @router.post("/logistic_table")
 def logistic_or_table(req: LogisticRequest):
     df_full = _get_df(req.session_id)
+    missing_cols = [c for c in dict.fromkeys([req.outcome] + req.predictors) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     n_total = len(df_full)
     df = apply_imputation(df_full, [req.outcome] + req.predictors, req.imputation or "listwise")
     n_excluded = n_total - len(df)

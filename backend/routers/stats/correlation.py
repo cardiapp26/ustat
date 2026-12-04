@@ -159,6 +159,9 @@ class CorrelationPairRequest(BaseModel):
 @router.post("/correlation_pair")
 def correlation_pair(req: CorrelationPairRequest):
     df_full = _get_df(req.session_id)
+    missing = [c for c in (req.var1, req.var2) if c not in df_full.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
     n_total = len(df_full)
     df = apply_imputation(df_full, [req.var1, req.var2], req.imputation or "listwise")
     x = df[req.var1].astype(float).values
@@ -366,7 +369,7 @@ def partial_correlation(req: PartialCorrelationRequest):
     for c in cols:
         if c not in df_full.columns:
             raise HTTPException(status_code=400, detail=f"Column '{c}' not found.")
-    df = apply_imputation(df_full, cols, req.imputation or "listwise")
+    df = apply_imputation(df_full, cols, req.imputation or "listwise").copy()
     for c in cols:
         df[c] = pd.to_numeric(df[c], errors="coerce")
     df = df.dropna(subset=cols)
@@ -461,7 +464,11 @@ def correlation_matrix_post(req: CorrelationMatrixRequest):
     variables = list(dict.fromkeys(req.variables))
     if len(variables) < 2:
         raise HTTPException(status_code=400, detail="Need at least 2 distinct variables")
-    raw = _get_df(req.session_id)[variables].apply(pd.to_numeric, errors="coerce")
+    df_full = _get_df(req.session_id)
+    missing = [c for c in variables if c not in df_full.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
+    raw = df_full[variables].apply(pd.to_numeric, errors="coerce")
     df = apply_imputation(raw, variables, req.imputation or "listwise")
 
     method = req.method or "pearson"

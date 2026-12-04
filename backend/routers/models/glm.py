@@ -160,6 +160,9 @@ def poisson_regression(req: PoissonRequest):
     n_total = len(df_full)
     exposure_col = _validate_exposure(df_full, req)
     impute_cols = [req.outcome] + req.predictors + ([exposure_col] if exposure_col else [])
+    missing_cols = [c for c in dict.fromkeys(impute_cols) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     df = apply_imputation(df_full, impute_cols, req.imputation or "listwise")
     df, cat_warnings = _clean_predictor_categories(df, req.predictors)
     if exposure_col:
@@ -289,6 +292,9 @@ class GammaRequest(BaseModel):
 @router.post("/gamma")
 def gamma_regression(req: GammaRequest):
     df_full = _get_df(req.session_id)
+    missing_cols = [c for c in dict.fromkeys([req.outcome] + req.predictors) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     n_total = len(df_full)
     df = apply_imputation(df_full, [req.outcome] + req.predictors, req.imputation or "listwise")
     df, cat_warnings = _clean_predictor_categories(df, req.predictors)
@@ -382,6 +388,9 @@ def negative_binomial_regression(req: NegBinomRequest):
     n_total = len(df_full)
     exposure_col = _validate_exposure(df_full, req)
     impute_cols = [req.outcome] + req.predictors + ([exposure_col] if exposure_col else [])
+    missing_cols = [c for c in dict.fromkeys(impute_cols) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     df = apply_imputation(df_full, impute_cols, req.imputation or "listwise")
     df, cat_warnings = _clean_predictor_categories(df, req.predictors)
     if exposure_col:
@@ -526,6 +535,9 @@ def gee_regression(req: GEERequest):
     df_full = _get_df(req.session_id)
     n_total = len(df_full)
     cols = [req.outcome] + req.predictors + [req.group_col]
+    missing_cols = [c for c in dict.fromkeys(cols) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     df = apply_imputation(df_full, cols, req.imputation or "listwise")
     df, cat_warnings = _clean_predictor_categories(df, req.predictors)
     n_excluded = n_total - len(df)
@@ -769,6 +781,9 @@ def ordinal_regression(req: OrdinalRequest):
 
     df_full = _get_df(req.session_id)
     cols = [req.outcome] + req.predictors
+    missing_cols = [c for c in dict.fromkeys(cols) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
     df = apply_imputation(df_full, cols, req.imputation or "listwise")
     df, cat_warnings = _clean_predictor_categories(df, req.predictors)
     n_excluded = len(df_full) - len(df)

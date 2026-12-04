@@ -327,12 +327,41 @@ def _excel_note_metadata(content: bytes, df: pd.DataFrame) -> dict[str, dict]:
     return out
 
 
+def _detect_csv_sep(content: bytes) -> str:
+    """Detect semicolon-delimited CSVs (e.g. Turkish/European Excel exports)
+    while keeping standard comma-delimited CSVs as the default."""
+    sample_text = content[:8192].decode("utf-8-sig", errors="replace")
+    lines = [ln for ln in sample_text.splitlines() if ln.strip()][:5]
+    if not lines:
+        return ","
+    header = lines[0]
+    n_semi = header.count(";")
+    n_comma = header.count(",")
+    if n_semi > 0 and n_comma == 0:
+        return ";"
+    if n_semi > n_comma and len(lines) >= 2:
+        if all(ln.count(";") == n_semi for ln in lines[1:]):
+            return ";"
+    return ","
+
+
 def _read(filename: str, content: bytes) -> tuple[pd.DataFrame, dict[str, dict]]:
     ext = filename.rsplit(".", 1)[-1].lower()
     if ext == "csv":
-        return pd.read_csv(io.BytesIO(content)), {}
+        sep = _detect_csv_sep(content)
+        # keep_default_na=False + na_values=[""] preserves valid clinical
+        # category labels like "None" (e.g. None/Mild/Severe) instead of
+        # silently erasing them to NaN; missing-code sentinels in numeric
+        # columns are handled and reported transparently by coerce_with_report.
+        return pd.read_csv(
+            io.BytesIO(content), sep=sep, keep_default_na=False, na_values=[""]
+        ), {}
+    elif ext == "tsv":
+        return pd.read_csv(
+            io.BytesIO(content), sep="\t", keep_default_na=False, na_values=[""]
+        ), {}
     elif ext in ("xlsx", "xls"):
-        df = pd.read_excel(io.BytesIO(content))
+        df = pd.read_excel(io.BytesIO(content), keep_default_na=False, na_values=[""])
         return df, _excel_note_metadata(content, df)
     elif ext in ("sas7bdat", "sav", "dta"):
         # pyreadstat requires a real file path, not BytesIO

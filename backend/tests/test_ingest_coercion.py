@@ -178,3 +178,52 @@ def test_report_and_originals_are_purged_with_the_session():
     store.delete(sid)
     assert store.get_ingest_report(sid) == {}
     assert store.get_preserved_cells(sid) == {}
+
+
+def test_none_category_preserved_on_csv_and_xlsx_upload():
+    df = pd.DataFrame({
+        "severity": ["None", "Mild", "Severe", "None", "Mild", "Severe"],
+        "val": [1.0, 2.0, None, 4.0, 5.0, 6.0],
+    })
+    r_csv = _upload(df, "clinical.csv")
+    assert r_csv.status_code == 200, r_csv.text
+    sid_csv = r_csv.json()["session_id"]
+    stored_csv = store.get(sid_csv)
+    assert stored_csv["severity"].isna().sum() == 0
+    assert set(stored_csv["severity"].unique()) == {"None", "Mild", "Severe"}
+    assert stored_csv["val"].isna().sum() == 1
+    store.delete(sid_csv)
+
+    xlsx_buf = io.BytesIO()
+    df.to_excel(xlsx_buf, index=False)
+    r_xlsx = client.post(
+        "/api/upload/",
+        files={"file": ("clinical.xlsx", xlsx_buf.getvalue(),
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert r_xlsx.status_code == 200, r_xlsx.text
+    sid_xlsx = r_xlsx.json()["session_id"]
+    stored_xlsx = store.get(sid_xlsx)
+    assert stored_xlsx["severity"].isna().sum() == 0
+    assert set(stored_xlsx["severity"].unique()) == {"None", "Mild", "Severe"}
+    assert stored_xlsx["val"].isna().sum() == 1
+    store.delete(sid_xlsx)
+
+
+def test_tsv_and_turkish_semicolon_csv_upload():
+    tsv = b"id\tage\tgroup\n1\t55\tControl\n2\t62\tActive\n"
+    r_tsv = client.post("/api/upload/", files={"file": ("export.tsv", tsv, "text/tab-separated-values")})
+    assert r_tsv.status_code == 200, r_tsv.text
+    assert [c["name"] for c in r_tsv.json()["columns"]] == ["id", "age", "group"]
+    store.delete(r_tsv.json()["session_id"])
+
+    semi = "hasta_id;yas;crp;siddet\n1;62,5;1,4;None\n2;58,0;3,2;Mild\n3;71,2;8,9;Severe\n".encode("utf-8")
+    r_semi = client.post("/api/upload/", files={"file": ("tr_excel.csv", semi, "text/csv")})
+    assert r_semi.status_code == 200, r_semi.text
+    sid = r_semi.json()["session_id"]
+    assert [c["name"] for c in r_semi.json()["columns"]] == ["hasta_id", "yas", "crp", "siddet"]
+    df_s = store.get(sid)
+    assert pd.api.types.is_numeric_dtype(df_s["yas"])
+    assert pd.api.types.is_numeric_dtype(df_s["crp"])
+    assert set(df_s["siddet"].unique()) == {"None", "Mild", "Severe"}
+    store.delete(sid)

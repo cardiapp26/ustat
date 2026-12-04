@@ -10,6 +10,7 @@ from statsmodels.stats.anova import anova_lm
 
 from services import store
 from services.impute import apply_imputation
+from services.text_generators import r_ident
 from services.stat_utils import (
     partial_eta_squared, check_normality, group_summary, sorted_groups,
 )
@@ -54,7 +55,7 @@ def ancova(req: AncovaRequest):
         if c not in df_full.columns:
             raise HTTPException(400, f"Column '{c}' not found.")
 
-    df = apply_imputation(df_full, cols, req.imputation)
+    df = apply_imputation(df_full, cols, req.imputation).copy()
     df[req.outcome] = pd.to_numeric(df[req.outcome], errors="coerce")
     for cov in req.covariates:
         df[cov] = pd.to_numeric(df[cov], errors="coerce")
@@ -176,9 +177,9 @@ def ancova(req: AncovaRequest):
         "export_rows": export_rows,
         "r_code": (
             f'library(emmeans)\n'
-            f'model <- lm({req.outcome} ~ {req.group_col} + {" + ".join(req.covariates)}, data = data)\n'
+            f'model <- lm({r_ident(req.outcome)} ~ {r_ident(req.group_col)} + {" + ".join(r_ident(c) for c in req.covariates)}, data = data)\n'
             f'anova(model)\n'
-            f'emmeans(model, ~ {req.group_col})'
+            f'emmeans(model, ~ {r_ident(req.group_col)})'
         ),
     }
 
@@ -204,7 +205,7 @@ def two_way_anova(req: TwoWayAnovaRequest):
         if c not in df_full.columns:
             raise HTTPException(400, f"Column '{c}' not found.")
 
-    df = apply_imputation(df_full, cols, req.imputation)
+    df = apply_imputation(df_full, cols, req.imputation).copy()
     df[req.outcome] = pd.to_numeric(df[req.outcome], errors="coerce")
     df = df.dropna(subset=cols)
 
@@ -486,13 +487,13 @@ def two_way_anova(req: TwoWayAnovaRequest):
         # simple-effect F tests, pairs(..., adjust="tukey") matches the
         # Tukey-Kramer comparisons.
         "r_code": (
-            f'model <- aov({req.outcome} ~ {req.factor1} * {req.factor2}, data = data)\n'
+            f'model <- aov({r_ident(req.outcome)} ~ {r_ident(req.factor1)} * {r_ident(req.factor2)}, data = data)\n'
             f'summary(model)\n'
             f'library(emmeans)\n'
-            f'emmeans(model, ~ {req.factor1})   # marginal EMMs (as shown)\n'
-            f'emmeans(model, ~ {req.factor2})\n'
-            f'pairs(emmeans(model, ~ {req.factor1}), adjust = "tukey")\n'
-            f'emm <- emmeans(model, ~ {req.factor1} | {req.factor2})\n'
+            f'emmeans(model, ~ {r_ident(req.factor1)})   # marginal EMMs (as shown)\n'
+            f'emmeans(model, ~ {r_ident(req.factor2)})\n'
+            f'pairs(emmeans(model, ~ {r_ident(req.factor1)}), adjust = "tukey")\n'
+            f'emm <- emmeans(model, ~ {r_ident(req.factor1)} | {r_ident(req.factor2)})\n'
             f'joint_tests(emm, by = "{req.factor2}")   # simple main effects\n'
             f'pairs(emm, adjust = "tukey")             # cell comparisons'
         ),
@@ -540,7 +541,7 @@ def mancova(req: MancovaRequest):
         if c not in df_full.columns:
             raise HTTPException(400, f"Column '{c}' not found.")
 
-    df = apply_imputation(df_full, cols, req.imputation)
+    df = apply_imputation(df_full, cols, req.imputation).copy()
     for c in req.outcomes + req.covariates:
         df[c] = pd.to_numeric(df[c], errors="coerce")
     df = df.dropna(subset=cols)
@@ -637,8 +638,8 @@ def mancova(req: MancovaRequest):
         "export_rows": export_rows,
         "r_code": (
             f'library(car)\n'
-            f'model <- lm(cbind({", ".join(req.outcomes)}) ~ {req.group_col}'
-            + (f' + {" + ".join(req.covariates)}' if req.covariates else "")
+            f'model <- lm(cbind({", ".join(r_ident(o) for o in req.outcomes)}) ~ {r_ident(req.group_col)}'
+            + (f' + {" + ".join(r_ident(c) for c in req.covariates)}' if req.covariates else "")
             + ', data = data)\n'
             'Manova(model, type = "II")  # Pillai by default'
         ),

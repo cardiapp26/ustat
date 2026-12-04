@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,14 +39,15 @@ except ImportError as exc:  # pragma: no cover - depends on the install profile
 from services import store
 from services.runtime_identity import PROVENANCE_HEADERS, runtime_identity
 
-app = FastAPI(title="Wizard Stats API", version="1.0.0")
-
-
-@app.on_event("startup")
-async def _restore_sessions() -> None:
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
     """Rehydrate any session snapshots the autosave thread wrote before the
     last restart — otherwise a redeploy silently discards in-progress edits."""
     store.load_persisted_sessions()
+    yield
+
+
+app = FastAPI(title="Wizard Stats API", version="1.0.0", lifespan=_lifespan)
 
 
 # ── Global handler: convert FastAPI's "Out of range float values are not JSON

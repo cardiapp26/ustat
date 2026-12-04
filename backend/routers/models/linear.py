@@ -45,6 +45,12 @@ def _get_df(session_id: str) -> pd.DataFrame:
     return df
 
 
+def _require_columns(df: pd.DataFrame, cols: List[str]) -> None:
+    missing = [c for c in dict.fromkeys(cols) if c and c not in df.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
+
+
 def _sanitize_model_error(err: Exception, context: str = "model fitting") -> str:
     """Prevent leaking internal library details to the client."""
     msg = str(err)
@@ -158,6 +164,7 @@ class LinearRequest(BaseModel):
 @router.post("/linear")
 def linear_regression(req: LinearRequest):
     df_full = _get_df(req.session_id)
+    _require_columns(df_full, [req.outcome] + req.predictors)
     n_total = len(df_full)
     imputation_method = req.imputation or "listwise"
 
@@ -385,6 +392,7 @@ def stepwise_selection(req: StepwiseRequest):
     n_total = len(df_full)
 
     cols_needed = [req.outcome] + req.candidates
+    _require_columns(df_full, cols_needed)
     df = apply_imputation(df_full, cols_needed, req.imputation or "listwise")
     df, cat_warnings = _clean_predictor_categories(df, req.candidates)
     n_excluded = n_total - len(df)
@@ -520,6 +528,7 @@ def polynomial_regression(req: PolynomialRequest):
     df_full = _get_df(req.session_id)
     n_total = len(df_full)
     cols = [req.outcome, req.predictor] + req.covariates
+    _require_columns(df_full, cols)
     df = apply_imputation(df_full, cols, req.imputation or "listwise")
     n_excluded = n_total - len(df)
 
@@ -649,6 +658,7 @@ def linear_mixed_model(req: LMMRequest):
     if req.outcome == req.group_col or req.outcome in req.fixed_effects:
         raise HTTPException(status_code=422, detail="Outcome cannot also appear as the grouping variable or a fixed effect.")
     cols = list(dict.fromkeys([req.outcome, req.group_col] + req.fixed_effects))
+    _require_columns(df_full, cols)
     df = apply_imputation(df_full, cols, req.imputation or "listwise").reset_index(drop=True)
     n_excluded = n_total - len(df)
 
@@ -814,7 +824,7 @@ def melt_wide_to_long(req: MeltRequest):
              else req.value_cols
 
     other_cols = [c for c in df.columns if c not in req.value_cols and c != req.id_col]
-    keep = [req.id_col] + req.value_cols + other_cols[:20]
+    keep = [req.id_col] + req.value_cols + other_cols
     df_sub = df[[c for c in keep if c in df.columns]].copy()
 
     df_long = df_sub.melt(
@@ -866,6 +876,7 @@ def linear_diagnostics(req: DiagRequest):
     from scipy import stats as scipy_stats
 
     df_full = _get_df(req.session_id)
+    _require_columns(df_full, [req.outcome] + req.predictors)
     df = apply_imputation(df_full, [req.outcome] + req.predictors, req.imputation or "listwise")
     X = pd.get_dummies(df[req.predictors], drop_first=True)
     X, _dropped_const = design_with_constant(X)

@@ -730,7 +730,12 @@ def _run_iptw(req: IPTWRequest):
     if req.outcome_type == "survival":
         needed += [req.survival_duration_col, req.survival_event_col]
 
-    df = apply_imputation(df_full, [c for c in needed if c], req.imputation or "listwise")
+    needed_clean = [c for c in needed if c]
+    missing_cols = [c for c in needed_clean if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
+
+    df = apply_imputation(df_full, needed_clean, req.imputation or "listwise")
     df, cat_warnings = _clean_covariate_categories(df, req.covariates)
     if req.outcome_type == "binary" and req.outcome_col:
         _require_binary_outcome(df[req.outcome_col], req.outcome_col)

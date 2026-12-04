@@ -54,6 +54,9 @@ def _sanitize(obj):
 def _two_level_work(
     df: pd.DataFrame, value_col: str, group_col: str
 ) -> tuple[pd.DataFrame, list]:
+    missing = [c for c in (value_col, group_col) if c not in df.columns]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing}")
     work = df[[value_col, group_col]].copy()
     cleaned = clean_two_level(work[group_col])
     work[group_col] = cleaned.series

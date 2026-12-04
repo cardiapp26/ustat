@@ -45,7 +45,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 
 #: Text values that mean "missing" in dirty CSV/SPSS/SAS exports.
-TEXT_MISSING = frozenset({"", "na", "n/a", "?", "-", ".", "null", "missing", "none"})
+TEXT_MISSING = frozenset({"", "na", "n/a", "#n/a", "nan", "?", "-", ".", "null", "missing", "none"})
 
 #: Coverage threshold for the "almost-all numeric, a few text" case.
 NUMERIC_THRESHOLD = 0.98
