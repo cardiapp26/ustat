@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useStore } from "../../store";
 import { runGrayTest, type GrayTestResult } from "../../api";
-import { fmtP } from "../../lib/format";
+import { fmtP, fmtPubP } from "../../lib/format";
 import CopyTextButton from "../CopyTextButton";
 import { Tip } from "../Tip";
 
@@ -131,7 +131,7 @@ export default function GrayTestCard({ sessionId, durationCol, eventCol, groupCo
             <p className="text-[10px] text-gray-500">
               Other event types:{" "}
               {shown.by_cause.filter((c) => c.event !== shown.event_of_interest)
-                .map((c) => `event ${c.event}: χ²(${c.df}) = ${c.statistic.toFixed(2)}, p = ${fmtP(c.p)}`).join("; ")}
+                .map((c) => `event ${c.event}: χ²(${c.df}) = ${c.statistic.toFixed(2)}, ${fmtPubP(c.p)}`).join("; ")}
             </p>
           )}
           <div className="flex items-center justify-between">

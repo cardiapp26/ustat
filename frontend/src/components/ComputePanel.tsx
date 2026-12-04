@@ -415,13 +415,16 @@ function FormulaTab({
           <div className="flex flex-wrap gap-1">
             {["+", "−", "×", "÷", "(", ")", "**", " "].map((op) => {
               const val = op === "−" ? "-" : op === "×" ? "*" : op === "÷" ? "/" : op === " " ? " " : op;
+              const isSpace = op === " ";
               return (
                 <button
                   key={op}
                   onClick={() => insert(val)}
+                  aria-label={isSpace ? "Insert space" : undefined}
+                  title={isSpace ? "Insert space" : undefined}
                   className="px-2.5 py-1 text-sm font-mono rounded border border-gray-300 hover:bg-gray-100 bg-white text-gray-700"
                 >
-                  {op}
+                  {isSpace ? "␣" : op}
                 </button>
               );
             })}

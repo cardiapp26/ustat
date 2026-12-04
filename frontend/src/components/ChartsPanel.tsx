@@ -13,7 +13,7 @@ import { getHistogram, getScatter, getBoxplot, getBar, getPairedBox, getDumbbell
 import type { PlotData, PlotLayout, PlotCaptureHandle } from "../lib/plotTypes";
 import TitledPlot from "./TitledPlot";
 import ChartTypeIcon from "./charts/ChartTypeIcon";
-import { fmtP } from "../lib/format";
+import { fmtPubP } from "../lib/format";
 import { labelFor } from "../lib/valueLabels";
 import { categoryColors } from "../lib/categoryColors";
 import { CHART_TYPES } from "../lib/chartTypes";
@@ -1666,9 +1666,9 @@ function ChartsPanelBody({ session }: { session: Session }) {
             : fit === "none" ? "" : " The shaded band is the 95% CI of the fitted line.";
           return (
             <p className="mt-2 text-[11px] text-gray-500">
-              Pearson r = {reg.r.toFixed(3)} (R² = {(reg.r2 ?? 0).toFixed(3)}), p = {fmtP(reg.p ?? NaN)}
+              Pearson r = {reg.r.toFixed(3)} (R² = {(reg.r2 ?? 0).toFixed(3)}), {fmtPubP(reg.p ?? NaN)}
               {typeof rho === "number" && (
-                <> · Spearman ρ = {rho.toFixed(3)}, p = {fmtP(reg.spearman?.p ?? NaN)}</>
+                <> · Spearman ρ = {rho.toFixed(3)}, {fmtPubP(reg.spearman?.p ?? NaN)}</>
               )}
               {typeof reg.n === "number" && <> · n = {reg.n}</>}
               .{fitNote}

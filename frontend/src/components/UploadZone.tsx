@@ -389,7 +389,7 @@ export default function UploadZone() {
             id="file-input"
             type="file"
             className="hidden"
-            accept=".csv,.xlsx,.xls,.sas7bdat,.sav,.dta,.json,.ustat"
+            accept=".csv,.tsv,.xlsx,.xls,.sas7bdat,.sav,.dta,.json,.ustat"
             onChange={(e) => e.target.files?.[0] && handle(e.target.files[0])}
           />
         </div>

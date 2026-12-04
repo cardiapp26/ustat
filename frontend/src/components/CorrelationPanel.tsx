@@ -394,7 +394,7 @@ function PairwiseTab({ sessionId, columns, defaultColumns }: { sessionId: string
       <div>
         <p className="text-2xl mb-2">📊</p>
         <p className="font-semibold text-gray-500">Correlation Chart</p>
-        <p className="text-[11px] text-gray-400 mt-1 max-w-xs">Select variables on the left and click Compute to view the interactive scatter plot and regression line.</p>
+        <p className="text-[11px] text-gray-400 mt-1 max-w-xs">Select variables in the controls panel and click Compute to view the interactive scatter plot and regression line.</p>
       </div>
     </div>
   );
@@ -883,7 +883,7 @@ function MatrixTab({ sessionId, columns, defaultColumns }: { sessionId: string; 
       <div>
         <p className="text-2xl mb-2">🧮</p>
         <p className="font-semibold text-gray-500">Correlation Matrix Visual</p>
-        <p className="text-[11px] text-gray-400 mt-1 max-w-xs">Select 2+ variables on the left and click Compute Matrix to view the interactive Heatmap or Scatter Matrix (SPLOM) plot.</p>
+        <p className="text-[11px] text-gray-400 mt-1 max-w-xs">Select 2+ variables in the controls panel and click Compute Matrix to view the interactive Heatmap or Scatter Matrix (SPLOM) plot.</p>
       </div>
     </div>
   );

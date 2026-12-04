@@ -95,7 +95,7 @@ const VERDICT_TEXT: Record<VuongVerdict, string> = {
 /** Plain-words reading of the Vuong test (AIC-corrected statistic). */
 function vuongVerdict(v: VuongTest, zeroInflatedLabel: string): { tone: "zi" | "std" | "neither"; text: string } {
   const std = stdName(v.standard_model ?? "standard");
-  const stat = `Vuong V = ${fmt(v.statistic.aic, 2)}, p = ${fmtP(v.p.aic)}`;
+  const stat = `Vuong V = ${fmt(v.statistic.aic, 2)}, ${fmtPubP(v.p.aic)}`;
   const preferred = v.preferred ?? v.favours?.aic ?? "neither";
   if (preferred === "zero_inflated") {
     return {

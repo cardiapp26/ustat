@@ -282,4 +282,21 @@ describe('SubgroupPanel stratum without an interval', () => {
     await waitFor(() => expect(screen.getByText('1.200 (CI not estimable)')).toBeInTheDocument())
     expect(screen.queryByText(/This panel hit an error/)).not.toBeInTheDocument()
   })
+
+  it('includes binary 0/1 categorical columns in the exposure selector', () => {
+    const s = session()
+    s.columns = [
+      ...s.columns,
+      { name: 'treatment', dtype: 'int64', kind: 'categorical' },
+    ]
+    s.preview = [
+      { sbp: 140, treat: 1, age: 60, sex: 'F', treatment: 0 },
+      { sbp: 132, treat: 0, age: 58, sex: 'M', treatment: 1 },
+    ]
+    installSession(s)
+    render(<SubgroupPanel />)
+    const expSelect = screen.getByRole('combobox', { name: /^exposure$/i })
+    const opts = within(expSelect).getAllByRole('option').map((o) => o.textContent)
+    expect(opts).toContain('treatment')
+  })
 })

@@ -1915,8 +1915,8 @@ function DataTableBody({ session }: { session: Session }) {
       )}
 
       {/* ── Toolbar ── */}
-      <div className="flex items-center justify-between flex-shrink-0">
-        <p className="text-sm text-gray-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+        <p className="text-sm text-gray-500 whitespace-nowrap">
           Showing{" "}
           <span className="text-gray-900 font-medium">{displayRows.length}</span>
           {needsServerGrid && serverGrid ? (
@@ -1962,7 +1962,7 @@ function DataTableBody({ session }: { session: Session }) {
           )}
         </p>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Dictionary modal opener — moved from the Compute combo so the
               variable-metadata view sits next to the data grid it describes. */}
           <button
@@ -3291,7 +3291,7 @@ function DataTableBody({ session }: { session: Session }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-gray-100">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <BookOpen size={18} className="text-indigo-500" />
                 <h2 className="font-semibold text-gray-800">Variable Dictionary</h2>
                 <span className="text-xs text-gray-400">

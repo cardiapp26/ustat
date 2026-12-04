@@ -64,16 +64,24 @@ function SubgroupPanelBody({ session }: { session: Session }) {
   const numCols = useMemo(() => cols.filter((c) => isNumericKind(c.kind)).map((c) => c.name), [cols]);
   const catCols = useMemo(() => cols.filter((c) => isCategoricalKind(c.kind)).map((c) => c.name), [cols]);
   const allCols = useMemo(() => cols.map((c) => c.name), [cols]);
-  // Two-level text columns (control / treat) can be an exposure once the
-  // exposed level is chosen; numeric columns are read per unit as before.
-  const textExposureLevels = useMemo(() => {
+  // Two-level columns can be an exposure: 0/1 integer columns (auto-typed
+  // categorical on upload) run directly as numeric 0/1, while two-level text
+  // columns (control / treat) run once the exposed level is chosen.
+  const { binaryNumericExposures, textExposureLevels } = useMemo(() => {
     const nonNumeric = cols.filter((c) => !isNumericKind(c.kind)).map((c) => c.name);
-    return Object.fromEntries(
-      Object.entries(treatmentCandidates(session.preview, nonNumeric))
-        .filter((entry): entry is [string, string[]] => entry[1] !== null),
-    );
+    const candidates = treatmentCandidates(session.preview, nonNumeric);
+    const binNum: string[] = [];
+    const textMap: Record<string, string[]> = {};
+    for (const [col, levels] of Object.entries(candidates)) {
+      if (levels === null) binNum.push(col);
+      else textMap[col] = levels;
+    }
+    return { binaryNumericExposures: binNum, textExposureLevels: textMap };
   }, [cols, session.preview]);
-  const exposureCols = useMemo(() => [...numCols, ...Object.keys(textExposureLevels)], [numCols, textExposureLevels]);
+  const exposureCols = useMemo(
+    () => [...numCols, ...binaryNumericExposures, ...Object.keys(textExposureLevels)],
+    [numCols, binaryNumericExposures, textExposureLevels],
+  );
 
   const [kind, setKind] = usePersistedPanelState<"continuous" | "binary" | "survival">("subgroup", "kind", "continuous");
   const [outcome, setOutcome] = usePersistedPanelState<string>("subgroup", "outcome", "");
@@ -154,17 +162,20 @@ function SubgroupPanelBody({ session }: { session: Session }) {
   }, [result]);
 
   const traces: PlotData[] = useMemo(() => {
-    const plotted = forestRows.filter((r) => !r.header && est(r.row) != null && lo(r.row) != null && hi(r.row) != null);
+    const getEst = (r?: Row) => (ratio ? r?.ratio : r?.beta) ?? null;
+    const getLo = (r?: Row) => (ratio ? r?.ratio_ci_low : r?.ci_low) ?? null;
+    const getHi = (r?: Row) => (ratio ? r?.ratio_ci_high : r?.ci_high) ?? null;
+    const plotted = forestRows.filter((r) => !r.header && getEst(r.row) != null && getLo(r.row) != null && getHi(r.row) != null);
     if (!plotted.length) return [];
     const yv = plotted.map((r) => r.label.trim());
     return [{
-      x: plotted.map((r) => est(r.row) as number),
+      x: plotted.map((r) => getEst(r.row) as number),
       y: yv,
       type: "scatter", mode: "markers", name: "Effect",
       error_x: {
         type: "data", symmetric: false,
-        array: plotted.map((r) => (hi(r.row) as number) - (est(r.row) as number)),
-        arrayminus: plotted.map((r) => (est(r.row) as number) - (lo(r.row) as number)),
+        array: plotted.map((r) => (getHi(r.row) as number) - (getEst(r.row) as number)),
+        arrayminus: plotted.map((r) => (getEst(r.row) as number) - (getLo(r.row) as number)),
         color: palette[0], thickness: 1.5, width: 4,
       },
       marker: { size: 9, symbol: "square", color: palette[0] },

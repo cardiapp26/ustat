@@ -459,7 +459,7 @@ function NormalityPanelBody({ session }: { session: Session }) {
         ) : (
           <div className="panel py-12 text-center text-gray-400">
             <p className="mb-2 text-lg">📈</p>
-            <p>Pick the variables to check on the left.</p>
+            <p>Pick the variables to check in the controls panel.</p>
             <p className="mt-2 text-xs">
               Add a grouping variable to check normality within each group — that, not the
               pooled sample, is what a t-test or ANOVA assumes.

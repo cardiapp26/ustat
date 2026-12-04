@@ -21,6 +21,17 @@ interface Props {
  * grey line for the methods section; an R session looking at a Python number
  * needs to be told.
  */
+const FALLBACK_LABELS: Record<string, string> = {
+  "disabled-by-user": "local compute off",
+  "no-r-implementation": "not yet available in R",
+  "r-runtime-load-failed": "R runtime unavailable",
+  "fingerprint-mismatch": "engine version mismatch",
+};
+
+function formatFallbackReason(reason: string): string {
+  return FALLBACK_LABELS[reason] ?? reason;
+}
+
 export default function ResultProvenanceLine({ provenance }: Props) {
   const sessionEngine = useStore((s) => s.engine);
   if (!provenance) return null;
@@ -44,7 +55,7 @@ export default function ResultProvenanceLine({ provenance }: Props) {
           </b>
         )}
         {describeProvenance(provenance)}
-        {provenance.fellBackBecause ? ` · ${provenance.fellBackBecause}` : ""}
+        {provenance.fellBackBecause ? ` · ${formatFallbackReason(provenance.fellBackBecause)}` : ""}
       </span>
     </p>
   );

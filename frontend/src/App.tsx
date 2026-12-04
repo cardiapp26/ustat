@@ -390,11 +390,11 @@ function SaveBeforeOpenModal({
 function TestsCombo() {
   const [sub, setSub] = usePersistedPanelState<"hypothesis" | "normality" | "repeated" | "categorical" | "reliability" | "noninferiority" | "gatekeeping" | "epidemiology" | "factor" | "bayesian">("combo_tests", "sub", "hypothesis");
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="flex gap-1 px-4 pt-2 pb-1 bg-tint border-b border-line flex-shrink-0">
+    <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+      <div className="flex gap-1 px-4 pt-2 pb-1 bg-tint border-b border-line flex-shrink-0 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
         {([["hypothesis", "Hypothesis"], ["normality", "Normality"], ["repeated", "Repeated Measures"], ["categorical", "Categorical"], ["reliability", "Reliability"], ["noninferiority", "Non-Inferiority"], ["gatekeeping", "Gatekeeping"], ["epidemiology", "Epidemiology"], ["factor", "Factor Analysis"], ["bayesian", "Bayesian Statistics"]] as const).map(([id, label]) => (
           <button key={id} onClick={() => setSub(id)}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+            className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
               sub === id ? "bg-surface text-ink-600 shadow-card border border-line" : "text-slate-500 hover:text-slate-700 hover:bg-chip"
             }`}>
             {label}
@@ -465,11 +465,11 @@ function SummaryCombo() {
 function ModelsCombo() {
   const [sub, setSub] = usePersistedPanelState<"regression" | "survival" | "rcs" | "threshold" | "multimodel" | "subgroup" | "ml" | "timeseries" | "validation">("combo_models", "sub", "regression");
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="flex gap-1 px-4 pt-2 pb-1 bg-tint border-b border-line flex-shrink-0">
+    <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+      <div className="flex gap-1 px-4 pt-2 pb-1 bg-tint border-b border-line flex-shrink-0 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
         {([["regression", "Regression"], ["survival", "Survival Advanced"], ["rcs", "Restricted Cubic Spline"], ["threshold", "Threshold"], ["multimodel", "Progressive Adjustment"], ["subgroup", "Subgroups"], ["ml", "Machine Learning", "dev"], ["timeseries", "Time Series"], ["validation", "Validation (internal / external)"]] as const).map(([id, label, badge]) => (
           <button key={id} onClick={() => setSub(id)}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
+            className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap flex-shrink-0 transition-colors inline-flex items-center gap-1.5 ${
               sub === id ? "bg-surface text-ink-600 shadow-card border border-line" : "text-slate-500 hover:text-slate-700 hover:bg-chip"
             }`}>
             {label}
@@ -520,8 +520,8 @@ function VisualChartsCombo() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visualSubTab]);
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="flex gap-1 px-4 pt-2 pb-1 bg-tint border-b border-line flex-shrink-0">
+    <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+      <div className="flex gap-1 px-4 pt-2 pb-1 bg-tint border-b border-line flex-shrink-0 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
         {([
           ["models", "Models & Diagnostics"],
           ["addedvalue", "Added Predictive Value"],
@@ -532,7 +532,7 @@ function VisualChartsCombo() {
           ["forest", "Forest plot (sensitivity / multi-endpoint)"],
         ] as const).map(([id, label]) => (
           <button key={id} onClick={() => { setModelHandoff(undefined); setSub(id); }}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+            className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
               sub === id ? "bg-surface text-ink-600 shadow-card border border-line" : "text-slate-500 hover:text-slate-700 hover:bg-chip"
             }`}>
             {label}
@@ -768,7 +768,7 @@ export default function App() {
   if (!session) return <UploadZone />;
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-page">
+    <div className="flex flex-col h-screen w-full overflow-hidden bg-page">
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
       {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
@@ -782,9 +782,9 @@ export default function App() {
       )}
 
       {/* Header — two rows so tabs always have full width */}
-      <header className="border-b border-line bg-surface flex-shrink-0 shadow-card">
+      <header className="border-b border-line bg-surface flex-shrink-0 shadow-card min-w-0">
         {/* Row 1: logo · filename · actions */}
-        <div className="flex items-center gap-3 px-4 pt-2 pb-1.5">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-4 pt-2 pb-1.5 min-w-0">
           {/* Logo + wordmark — clickable. Returns to the landing screen
               (drop zone + Power Analysis + Recent Sessions). The autosave
               hook has already mirrored the current session to IndexedDB,
@@ -840,7 +840,7 @@ export default function App() {
               "Jonckheere") to find which tab it lives in; click a result
               to jump there. Aliases include short codes and Turkish names
               so "lojistik" → Logistic, "ki kare" → Chi-square. */}
-          <div className="relative w-72 max-w-xs flex-shrink-0" ref={testSearchRef}>
+          <div className="relative w-52 xl:w-72 max-w-full flex-shrink min-w-[10rem]" ref={testSearchRef}>
             <div className="relative">
               <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               <input

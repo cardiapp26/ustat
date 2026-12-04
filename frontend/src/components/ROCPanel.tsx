@@ -804,14 +804,14 @@ function ROCPanelBody({ session }: { session: Session }) {
 
   // ── Render ────────────────────────────────────────────────────────────────────
   return (
-    <div className="flex gap-4 h-full">
+    <div className="flex flex-col xl:flex-row gap-4 h-full overflow-y-auto xl:overflow-hidden p-4 min-w-0">
 
       {/* ── Left sidebar (controls + DeLong) ────────────────────────────────── */}
       {/* Holds the score / outcome / direction / manual-cutoff controls plus
           the DeLong AUC-comparison card (single mode). The single-mode
           result card (AUC tile + paragraph + metric table) lives in the
           right-hand column. */}
-      <div className="w-[340px] flex-shrink-0 flex flex-col gap-3 overflow-y-auto">
+      <div className="w-full xl:w-[340px] flex-shrink-0 flex flex-col gap-3 xl:overflow-y-auto">
 
         {/* Mode toggle */}
         <div className="flex rounded-lg overflow-hidden border border-gray-300 sticky top-0 z-10 bg-white">
@@ -1188,7 +1188,7 @@ function ROCPanelBody({ session }: { session: Session }) {
       </div>
 
       {/* ── Plot area (centre column) ───────────────────────────────────── */}
-      <div className="flex-1 flex flex-col gap-3 min-h-0 overflow-y-auto">
+      <div className="flex-1 min-w-0 flex flex-col gap-3 min-h-0 xl:overflow-y-auto">
 
         {/* ROC Guidance — compact collapsible strip (collapsed by default to
             keep the chart above the fold; expands to the 3-card detail). */}
@@ -1545,7 +1545,7 @@ function ROCPanelBody({ session }: { session: Session }) {
           chart no longer dominates the viewport and the result numbers
           have a proper column to live in. Only renders for single mode. */}
       {mode === "single" && (
-        <div className="w-[380px] flex-shrink-0 flex flex-col gap-3 overflow-y-auto">
+        <div className="w-full xl:w-[380px] flex-shrink-0 flex flex-col gap-3 xl:overflow-y-auto">
           {result && singleStale && (
             <StaleResultNotice
               reasons={singleWhy}
@@ -1661,7 +1661,7 @@ function ROCPanelBody({ session }: { session: Session }) {
 
       {/* ── Right results column (multi mode) ───────────────────────────── */}
       {mode === "multi" && multiResults.length > 0 && (
-        <div className="w-[380px] flex-shrink-0 flex flex-col gap-3 overflow-y-auto">
+        <div className="w-full xl:w-[380px] flex-shrink-0 flex flex-col gap-3 xl:overflow-y-auto">
           {multiStale && (
             <StaleResultNotice
               reasons={multiWhy}
