@@ -271,9 +271,21 @@ def sem_path(req: SEMRequest):
     if miss:
         raise HTTPException(400, f"Columns not found: {miss}")
 
-    df = apply_imputation(df_full, all_vars, req.imputation)
+    df = apply_imputation(df_full, all_vars, req.imputation).copy()
+    from routers.causal import _numeric_or_two_level
+
+    encodable_cols = set(req.treatments) | set(req.covariates) if not req.lavaan_spec else set()
     for c in all_vars:
-        df[c] = pd.to_numeric(df[c], errors="coerce")
+        if c in encodable_cols:
+            df[c], _ = _numeric_or_two_level(df[c], c)
+        else:
+            coerced = pd.to_numeric(df[c], errors="coerce")
+            if df[c].notna().any() and coerced.notna().sum() == 0:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Column {c!r} is non-numeric. Linear SEM requires numeric variables for outcomes/mediators.",
+                )
+            df[c] = coerced
     df = df.dropna(subset=all_vars)
     n = len(df)
     if n < len(all_vars) + 10:

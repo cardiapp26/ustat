@@ -169,12 +169,20 @@ def linear_regression(req: LinearRequest):
     imputation_method = req.imputation or "listwise"
 
     use_mice_pooled = imputation_method == "mice"
+    obs_outcome_idx = df_full.index[df_full[req.outcome].notna()]
+    n_excluded_missing_outcome = int(df_full[req.outcome].isna().sum())
 
     if use_mice_pooled:
         imp_result = mice_multiple(
             df_full, [req.outcome] + req.predictors, n_imputations=5
         )
-        imputed_dfs = imp_result.imputed_datasets
+        # von Hippel (2007) MID: keep Y in the MICE imputation model so predictor
+        # imputations preserve X-Y correlation, then drop originally-missing Y rows
+        # before fitting the outcome model.
+        imputed_dfs = [
+            df_imp.loc[df_imp.index.intersection(obs_outcome_idx)]
+            for df_imp in imp_result.imputed_datasets
+        ]
 
         per_imputation = []
         imputed_r2 = []
@@ -200,6 +208,10 @@ def linear_regression(req: LinearRequest):
             imputed_r2.append(float(m.rsquared))
 
         df = imputed_dfs[0]
+    elif imputation_method in ("mean", "median"):
+        # Never impute missing outcomes with mean/median; impute predictors only.
+        df_obs = df_full.loc[obs_outcome_idx]
+        df = apply_imputation(df_obs, req.predictors, imputation_method)
     else:
         df = apply_imputation(df_full, [req.outcome] + req.predictors, imputation_method)
 
@@ -293,6 +305,8 @@ def linear_regression(req: LinearRequest):
         "outcome": req.outcome,
         "n": int(model.nobs),
         "n_excluded": n_excluded,
+        "n_excluded_missing_outcome": n_excluded_missing_outcome,
+        "outcome_imputed": False,
         "imputation": req.imputation or "listwise",
         "r_squared": r_squared_val if r_squared_val is not None else float(model.rsquared),
         "adj_r_squared": float(model.rsquared_adj),
@@ -327,6 +341,20 @@ def linear_regression(req: LinearRequest):
         result["n_imputations_pooled"] = len(per_imputation)
         result["fit_statistics_source"] = "first imputed dataset"
         result["warnings"] = [MICE_FIT_NOTE]
+
+    if imputation_method != "listwise" and n_excluded_missing_outcome > 0:
+        if use_mice_pooled:
+            outcome_note = (
+                f"{n_excluded_missing_outcome} row(s) with missing outcome '{req.outcome}' were included "
+                "in the MICE predictor imputation model and excluded before model fitting (von Hippel MID); "
+                "imputed outcomes are not treated as observed truth."
+            )
+        else:
+            outcome_note = (
+                f"{n_excluded_missing_outcome} row(s) with missing outcome '{req.outcome}' were excluded "
+                "before fitting; single imputation was applied to predictors only."
+            )
+        result["warnings"] = (result.get("warnings") or []) + [outcome_note]
 
     result = add_assumption_warnings_to_result(result, assumption_report)
 

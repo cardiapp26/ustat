@@ -42,7 +42,9 @@ def simulate_missingness(
             continue
 
         n = len(df_miss)
-        n_missing = int(n * missing_rate)
+        n_missing = min(n, max(0, int(n * missing_rate)))
+        if n_missing == 0:
+            continue
 
         if mechanism == "MCAR":
             miss_idx = rng.choice(n, size=n_missing, replace=False)
@@ -50,24 +52,29 @@ def simulate_missingness(
 
         elif mechanism == "MAR":
             # Missingness depends on other observed variables (use first other numeric col as proxy)
-            other_cols = [c for c in cols if c != col and pd.api.types.is_numeric_dtype(df_miss[c])]
+            other_cols = [c for c in cols if c != col and pd.api.types.is_numeric_dtype(df_miss[c]) and df_miss[c].notna().any()]
             if not other_cols:
                 # fallback to MCAR
                 miss_idx = rng.choice(n, size=n_missing, replace=False)
             else:
                 proxy = df_miss[other_cols[0]].fillna(df_miss[other_cols[0]].median())
                 prob = 1 / (1 + np.exp(-0.8 * (proxy - proxy.mean()) / (proxy.std() + 1e-8)))
-                prob = prob / prob.sum() * n_missing
-                miss_idx = rng.choice(n, size=n_missing, replace=False, p=prob / prob.sum())
+                prob = prob / prob.sum()
+                miss_idx = rng.choice(n, size=n_missing, replace=False, p=prob)
             df_miss.loc[miss_idx, col] = np.nan
 
         elif mechanism == "MNAR":
-            # Missingness depends on the variable itself (or a latent version)
-            vals = df_miss[col].fillna(df_miss[col].median())
+            # Missingness depends on the variable itself (or ordered category codes for non-numeric columns)
+            if pd.api.types.is_numeric_dtype(df_miss[col]) and df_miss[col].notna().any():
+                vals = df_miss[col].fillna(df_miss[col].median())
+            else:
+                codes = pd.Categorical(df_miss[col]).codes.astype(float)
+                vals = pd.Series(np.where(codes < 0, np.nan, codes), index=df_miss.index)
+                vals = vals.fillna(vals.median() if vals.notna().any() else 0.0)
             # Higher values more likely to be missing (common in clinical data, e.g. severe patients drop out)
             prob = 1 / (1 + np.exp(-1.2 * (vals - vals.mean()) / (vals.std() + 1e-8)))
-            prob = prob / prob.sum() * n_missing
-            miss_idx = rng.choice(n, size=n_missing, replace=False, p=prob / prob.sum())
+            prob = prob / prob.sum()
+            miss_idx = rng.choice(n, size=n_missing, replace=False, p=prob)
             df_miss.loc[miss_idx, col] = np.nan
 
     return df_miss
@@ -122,9 +129,11 @@ def delta_adjustment_sensitivity(
         # Refit model on the adjusted data
         try:
             if model_type == "linear":
-                X = sm.add_constant(df_adj[predictors])
-                y = df_adj[outcome]
-                model = sm.OLS(y, X).fit()
+                X_df = pd.get_dummies(df_adj[predictors], drop_first=True, dtype=float)
+                X = sm.add_constant(X_df.apply(pd.to_numeric, errors="coerce"), has_constant="add")
+                y = pd.to_numeric(df_adj[outcome], errors="coerce")
+                valid = X.notna().all(axis=1) & y.notna()
+                model = sm.OLS(y[valid], X[valid]).fit()
                 coef = model.params.iloc[1] if len(model.params) > 1 else model.params.iloc[0]
                 se = model.bse.iloc[1] if len(model.bse) > 1 else model.bse.iloc[0]
                 results.append({
@@ -134,9 +143,11 @@ def delta_adjustment_sensitivity(
                 })
 
             elif model_type == "logistic":
-                X = sm.add_constant(df_adj[predictors])
-                y = df_adj[outcome].astype(int)
-                model = sm.Logit(y, X).fit(disp=False, maxiter=100)
+                X_df = pd.get_dummies(df_adj[predictors], drop_first=True, dtype=float)
+                X = sm.add_constant(X_df.apply(pd.to_numeric, errors="coerce"), has_constant="add")
+                y = pd.to_numeric(df_adj[outcome], errors="coerce")
+                valid = X.notna().all(axis=1) & y.notna()
+                model = sm.Logit(y[valid].astype(int), X[valid]).fit(disp=False, maxiter=100)
                 coef = model.params.iloc[1] if len(model.params) > 1 else model.params.iloc[0]
                 se = model.bse.iloc[1] if len(model.bse) > 1 else model.bse.iloc[0]
                 results.append({

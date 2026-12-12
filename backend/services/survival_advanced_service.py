@@ -605,6 +605,12 @@ def _compute_mice(df: pd.DataFrame, columns: List[str], max_iter: int, random_st
     from services.missing_data import mice_multiple
 
     missing_masks = {c: _missing_mask(df[c]) for c in columns}
+    all_blank_cols = [c for c in columns if missing_masks[c].all()]
+    if all_blank_cols:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Cannot impute completely empty column(s) with no observed values: {all_blank_cols}",
+        )
     cols_with_missing = [c for c in columns if missing_masks[c].any()]
     if not cols_with_missing:
         raise HTTPException(status_code=422, detail="No missing values in selected columns")
@@ -2764,6 +2770,9 @@ def fit_ml_survival_benchmark(req):
     df = _get_df(req.session_id)
 
     preds = req.predictors or [c for c in df.columns if c not in (req.duration_col, req.event_col)]
+    missing_cols = [c for c in dict.fromkeys([req.duration_col, req.event_col] + list(preds)) if c not in df.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
 
     from services.survival_ml import run_survival_ml_benchmark
     try:

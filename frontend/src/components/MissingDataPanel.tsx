@@ -57,10 +57,12 @@ interface MiceExportResult {
   applied?: boolean;
 }
 interface McarResult {
-  statistic: number | string;
-  df: number;
-  p: number | string;
-  significant: boolean;
+  applicable?: boolean;
+  statistic: number | string | null;
+  df: number | null;
+  p: number | string | null;
+  significant: boolean | null;
+  interpretation?: string;
 }
 interface CompareColumn {
   col: string;
@@ -886,10 +888,17 @@ export default function MissingDataPanel() {
                 <div className="space-y-2">
                   {mcar && (
                     <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-[11px] text-blue-800">
-                      <span className="font-semibold">Little's MCAR test:</span> χ²={Number(mcar.statistic).toFixed(2)}, df={mcar.df}, <i>p</i>={fmtP(Number(mcar.p))}.{" "}
-                      {mcar.significant
-                        ? "p < 0.05 → MCAR rejected; data are likely MAR (or MNAR). MICE is appropriate."
-                        : "p ≥ 0.05 → consistent with MCAR; listwise deletion is unbiased (MICE still fine)."}
+                      <span className="font-semibold">Little's MCAR test:</span>{" "}
+                      {mcar.applicable === false || mcar.p == null || mcar.statistic == null ? (
+                        <>Not applicable — {mcar.interpretation || "no missing data detected."}</>
+                      ) : (
+                        <>
+                          χ²={Number(mcar.statistic).toFixed(2)}, df={mcar.df}, <i>p</i>={fmtP(Number(mcar.p))}.{" "}
+                          {mcar.significant
+                            ? "p < 0.05 → MCAR rejected; data are likely MAR (or MNAR). MICE is appropriate."
+                            : "p ≥ 0.05 → consistent with MCAR; listwise deletion is unbiased (MICE still fine)."}
+                        </>
+                      )}
                     </div>
                   )}
                   {diag && (

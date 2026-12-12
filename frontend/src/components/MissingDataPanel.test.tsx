@@ -832,4 +832,44 @@ describe('MissingDataPanel: out-of-date results', () => {
     expect(await screen.findByText(/This MNAR sensitivity analysis was computed before the data changed/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copy' })).toBeDisabled()
   })
+
+  it('renders Little MCAR as not applicable when p is null instead of formatting a bogus p-value', async () => {
+    installMissingSession()
+    server.use(
+      http.post('/api/compute/test-session/missing_diagnostics', () =>
+        HttpResponse.json({
+          columns: [],
+          overall_hint: 'No missing values.',
+          recommendation: 'No imputation needed.',
+          any_mar: false,
+        }),
+      ),
+      http.post('/api/missing_data/mcar_test', () =>
+        HttpResponse.json({
+          applicable: false,
+          statistic: null,
+          chi2: null,
+          df: null,
+          p: null,
+          significant: null,
+          interpretation: 'No missing data detected — MCAR test not applicable.',
+        }),
+      ),
+    )
+
+    const user = userEvent.setup()
+    render(<MissingDataPanel />)
+
+    const table = screen.getAllByRole('table')[0]
+    const ageRow = within(table).getByText('AGE').closest('tr')!
+    const ldlRow = within(table).getByText('LDL').closest('tr')!
+    await user.click(within(ageRow).getByRole('checkbox'))
+    await user.click(within(ldlRow).getByRole('checkbox'))
+
+    await user.click(screen.getByRole('button', { name: /analyze missingness/i }))
+
+    await waitFor(() => expect(screen.getByText(/Not applicable — No missing data detected/i)).toBeInTheDocument())
+    expect(screen.queryByText(/χ²=0\.00/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/p<0\.001/)).not.toBeInTheDocument()
+  })
 })

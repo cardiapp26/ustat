@@ -448,7 +448,7 @@ def test_turkish_and_spaced_column_names_round_trip(tmp_path):
     # The names themselves, as they come back out in the generated prose.
     assert value_col in actual["methods_text"]
     assert group_col in actual["methods_text"]
-    assert actual["r_code"] == f"t.test({value_col} ~ {group_col}, data = data, var.equal = TRUE)"
+    assert actual["r_code"] == f"t.test(`{value_col}` ~ `{group_col}`, data = data, var.equal = TRUE)"
     assert actual["methods_text"] == expected["methods_text"]
     assert set(actual["summary"]) == set(expected["summary"])
 

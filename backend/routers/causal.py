@@ -121,7 +121,7 @@ def iv_2sls(req: IV2SLSRequest):
     if missing:
         raise HTTPException(400, f"Columns not found: {missing}")
 
-    df = apply_imputation(df_full, cols, req.imputation)
+    df = apply_imputation(df_full, cols, req.imputation).copy()
     df[req.outcome] = pd.to_numeric(df[req.outcome], errors="coerce")
     df[req.endogenous], exposure_coding = _numeric_or_two_level(df[req.endogenous], req.endogenous)
     df = df.dropna(subset=cols)
@@ -294,7 +294,7 @@ def mediation(req: MediationRequest):
     if miss:
         raise HTTPException(400, f"Columns not found: {miss}")
 
-    df = apply_imputation(df_full, cols, req.imputation)
+    df = apply_imputation(df_full, cols, req.imputation).copy()
     for c in [req.outcome, req.mediator]:
         df[c] = pd.to_numeric(df[c], errors="coerce")
     df[req.treatment], exposure_coding = _numeric_or_two_level(df[req.treatment], req.treatment)
@@ -459,7 +459,7 @@ def target_trial(req: TargetTrialRequest):
     if miss:
         raise HTTPException(400, f"Columns not found: {miss}")
 
-    df = apply_imputation(df_full, cols, req.imputation).reset_index(drop=True)
+    df = apply_imputation(df_full, cols, req.imputation).copy().reset_index(drop=True)
     n_screened = len(df)
 
     # ── Eligibility ──────────────────────────────────────────────────────────
@@ -644,7 +644,7 @@ def difference_in_differences(req: DiDRequest):
     if miss:
         raise HTTPException(400, f"Columns not found: {miss}")
 
-    df = apply_imputation(df_full, cols, req.imputation)
+    df = apply_imputation(df_full, cols, req.imputation).copy()
     df[req.outcome] = pd.to_numeric(df[req.outcome], errors="coerce")
     g, exposure_coding = _numeric_or_two_level(df[req.group_col], req.group_col)
     tm, _time_coding = _numeric_or_two_level(df[req.time_col], req.time_col)
@@ -735,7 +735,7 @@ def regression_discontinuity(req: RDDRequest):
     miss = [c for c in cols if c not in df_full.columns]
     if miss:
         raise HTTPException(400, f"Columns not found: {miss}")
-    df = apply_imputation(df_full, cols, req.imputation)
+    df = apply_imputation(df_full, cols, req.imputation).copy()
     y = pd.to_numeric(df[req.outcome], errors="coerce")
     x = pd.to_numeric(df[req.running], errors="coerce")
     d = pd.DataFrame({"y": y, "x": x}).dropna()

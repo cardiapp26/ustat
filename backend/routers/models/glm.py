@@ -431,13 +431,65 @@ def negative_binomial_regression(req: NegBinomRequest):
     # instead put every SE 0.3-2% above MASS (age p 3.4e-05 against R's
     # 2.3e-05 on the audit frame), contradicting the paragraph above and the
     # validation card. The joint fit still supplies alpha, its SE, AIC and BIC.
+    nb_warnings: List[str] = []
     try:
-        model = sm.NegativeBinomial(y, X, exposure=exposure).fit(disp=0, maxiter=200)
-        alpha_est = float(model.params["alpha"])
-        alpha_se = float(model.bse["alpha"])
-        converged = bool(getattr(model.mle_retvals, "get", lambda *_: True)("converged", True))
+        nb_spec = sm.NegativeBinomial(y, X, exposure=exposure)
+        candidates = []
+        last_exc = None
+
+        # Primary fit: standard statsmodels NB2 MLE. Preserves exact parity when
+        # default BFGS converges cleanly with a non-degenerate dispersion.
+        try:
+            primary = nb_spec.fit(disp=0, maxiter=200)
+            p_conv = bool(getattr(primary.mle_retvals, "get", lambda *_: True)("converged", True))
+            p_alpha = float(primary.params["alpha"])
+            p_llf = float(primary.llf)
+            if np.isfinite(p_llf) and np.isfinite(p_alpha) and p_alpha >= 0:
+                candidates.append((p_conv, p_llf, p_alpha, primary))
+        except Exception as exc:
+            last_exc = exc
+
+        needs_fallback = not candidates or (not candidates[0][0]) or candidates[0][2] < 1e-6
+        if needs_fallback:
+            start_params = None
+            try:
+                pois_init = sm.GLM(
+                    y, X, family=sm.families.Poisson(), exposure=exposure,
+                ).fit()
+                if np.isfinite(pois_init.params).all():
+                    start_params = np.append(pois_init.params.to_numpy(dtype=float), 1.0)
+            except Exception:
+                start_params = None
+
+            if start_params is not None:
+                for method in ("bfgs", "lbfgs", "nm"):
+                    try:
+                        cand = nb_spec.fit(start_params=start_params, method=method, disp=0, maxiter=500)
+                        c_conv = bool(getattr(cand.mle_retvals, "get", lambda *_: True)("converged", True))
+                        c_alpha = float(cand.params["alpha"])
+                        c_llf = float(cand.llf)
+                        if np.isfinite(c_llf) and np.isfinite(c_alpha) and c_alpha >= 0:
+                            candidates.append((c_conv, c_llf, c_alpha, cand))
+                            if c_conv and c_alpha > 1e-6:
+                                break
+                    except Exception as exc:
+                        last_exc = exc
+
+        if not candidates:
+            raise last_exc or RuntimeError("All negative binomial optimizers failed.")
+
+        # Prefer converged fits; among ties, pick highest finite log-likelihood.
+        candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        converged, _, alpha_est, model = candidates[0]
+        alpha_se = float(model.bse["alpha"]) if "alpha" in model.bse else float("nan")
+        if not converged:
+            nb_warnings.append(
+                "Negative binomial maximum likelihood optimization did not fully converge; "
+                "dispersion (alpha) and standard errors may be unreliable."
+            )
+        glm_alpha = max(alpha_est, 1e-8)
         beta_fit = sm.GLM(
-            y, X, family=sm.families.NegativeBinomial(alpha=alpha_est),
+            y, X, family=sm.families.NegativeBinomial(alpha=glm_alpha),
             exposure=exposure,
         ).fit(cov_type=cov_type)
     except Exception as exc:
@@ -487,7 +539,7 @@ def negative_binomial_regression(req: NegBinomRequest):
             "MASS::glm.nb parameterisation. alpha near 0 means the counts are "
             "close to Poisson."
         ),
-        "warnings": cat_warnings + constant_column_warnings(dropped_const),
+        "warnings": cat_warnings + constant_column_warnings(dropped_const) + nb_warnings,
         "coefficients": coefs,
         "result_text": _negbinom_results_text(req.outcome, coefs, exposure_col, alpha_est),
     })

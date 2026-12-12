@@ -221,6 +221,17 @@ def _vuong_direction(v: float) -> str:
 # ── Shared endpoint body ─────────────────────────────────────────────────────
 
 
+def _safe_exp(val: float) -> Optional[float]:
+    if not np.isfinite(val):
+        return None
+    if val > 700.0:
+        return None
+    if val < -745.0:
+        return 0.0
+    out = float(np.exp(val))
+    return out if np.isfinite(out) else None
+
+
 def _coef_rows(names: List[str], params, bse, ratio_key: str, est_key: str):
     rows = []
     for name, b, se in zip(names, params, bse):
@@ -231,14 +242,14 @@ def _coef_rows(names: List[str], params, bse, ratio_key: str, est_key: str):
         rows.append({
             "variable": name,
             est_key: b,
-            ratio_key: float(np.exp(b)),
+            ratio_key: _safe_exp(b),
             "se": se,
             "z": z,
             "p": p,
             "ci_low": lo,
             "ci_high": hi,
-            f"{ratio_key}_ci_low": float(np.exp(lo)),
-            f"{ratio_key}_ci_high": float(np.exp(hi)),
+            f"{ratio_key}_ci_low": _safe_exp(lo),
+            f"{ratio_key}_ci_high": _safe_exp(hi),
         })
     return rows
 
@@ -377,6 +388,16 @@ def _run(req: ZeroInflatedRequest, zinb: bool) -> dict:
             "Vuong (1989) non-nested test on per-observation log-likelihood differences; the AIC-corrected "
             "statistic (as in R pscl::vuong) is used for the preference. |V| > 1.96 is significant at 0.05; "
             "V > 0 favours the zero-inflated model."
+        )
+
+    if any(
+        (not np.isfinite(row["se"])) or row["se"] > 100.0 or row.get("or_ci_high") is None
+        for row in infl_coefs
+    ):
+        warns.append(
+            "Zero-inflation component hit a boundary or separation (very large SE or "
+            "unbounded OR confidence interval); excess structural zeros may be absent — "
+            f"compare against a standard {std_label} model using the Vuong test."
         )
 
     return {

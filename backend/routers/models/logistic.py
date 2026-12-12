@@ -164,12 +164,18 @@ def logistic_regression(
     n_total = len(df_full)
     imputation_method = req.imputation or "listwise"
     cov_type = LOGIT_ROBUST_COV if req.robust_se else "nonrobust"
+    obs_outcome_idx = df_full.index[df_full[req.outcome].notna()]
+    n_excluded_missing_outcome = int(df_full[req.outcome].isna().sum())
 
     if imputation_method == "mice":
         imp_result = mice_multiple(
             df_full, [req.outcome] + req.predictors, n_imputations=5
         )
-        imputed_dfs = imp_result.imputed_datasets
+        # von Hippel (2007) MID: keep Y in the MICE model, drop originally-missing Y before fit.
+        imputed_dfs = [
+            df_imp.loc[df_imp.index.intersection(obs_outcome_idx)]
+            for df_imp in imp_result.imputed_datasets
+        ]
 
         per_imputation = []
         for df_imp in imputed_dfs:
@@ -188,6 +194,14 @@ def logistic_regression(
         df, pred_list = _apply_scaling(df, req.predictors, req.scale_factors)
         X_const, dropped_const = design_with_constant(_design(df, pred_list, req.interactions))
         use_mice_pooled = bool(per_imputation)
+    elif imputation_method in ("mean", "median"):
+        per_imputation = []
+        df_obs = df_full.loc[obs_outcome_idx]
+        df = apply_imputation(df_obs, req.predictors, imputation_method)
+        n_excluded = n_total - len(df)
+        df, pred_list = _apply_scaling(df, req.predictors, req.scale_factors)
+        X_const, dropped_const = design_with_constant(_design(df, pred_list, req.interactions))
+        use_mice_pooled = False
     else:
         per_imputation = []
         df = apply_imputation(df_full, [req.outcome] + req.predictors, imputation_method)
@@ -360,6 +374,22 @@ def logistic_regression(
         result["warnings"] = (result.get("warnings") or []) + [
             "No imputed dataset could be fitted; results are from the first imputed dataset only and are not pooled."
         ]
+
+    result["n_excluded_missing_outcome"] = n_excluded_missing_outcome
+    result["outcome_imputed"] = False
+    if imputation_method != "listwise" and n_excluded_missing_outcome > 0:
+        if use_mice_pooled:
+            outcome_note = (
+                f"{n_excluded_missing_outcome} row(s) with missing outcome '{req.outcome}' were included "
+                "in the MICE predictor imputation model and excluded before model fitting (von Hippel MID); "
+                "imputed outcomes are not treated as observed truth."
+            )
+        else:
+            outcome_note = (
+                f"{n_excluded_missing_outcome} row(s) with missing outcome '{req.outcome}' were excluded "
+                "before fitting; single imputation was applied to predictors only."
+            )
+        result["warnings"] = (result.get("warnings") or []) + [outcome_note]
 
     missing_info = missing_pattern_summary(df_full, [req.outcome] + req.predictors)
     result = add_missing_data_diagnostics(result, missing_info)

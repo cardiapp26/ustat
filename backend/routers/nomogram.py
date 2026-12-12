@@ -68,12 +68,40 @@ def build_nomogram(req: NomogramRequest):
         return _build_cox_nomogram(df, req)
 
 
+def _encode_predictors(df_clean: pd.DataFrame, predictors: List[str]) -> pd.DataFrame:
+    """Encode numeric and categorical predictors for nomogram regression.
+
+    Numeric columns are coerced to float; non-numeric categorical columns are
+    dummy-coded (drop_first=True) so text variables such as treatment arm or
+    stage do not silently coerce to NaN and drop all rows.
+    """
+    parts: List[pd.DataFrame] = []
+    for col in predictors:
+        ser = df_clean[col]
+        num = pd.to_numeric(ser, errors="coerce")
+        non_null_raw = int(ser.notna().sum())
+        non_null_num = int(num.notna().sum())
+        if non_null_raw > 0 and non_null_num == non_null_raw:
+            parts.append(num.rename(col).to_frame())
+        elif non_null_raw == 0:
+            parts.append(num.rename(col).to_frame())
+        else:
+            dummies = pd.get_dummies(ser.astype("string"), prefix=col, drop_first=True, dtype=float)
+            if dummies.shape[1] == 0:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Categorical predictor '{col}' has fewer than 2 levels.",
+                )
+            parts.append(dummies)
+    return pd.concat(parts, axis=1)
+
+
 def _build_logistic_nomogram(df: pd.DataFrame, req: NomogramRequest) -> dict:
     """Build nomogram from logistic regression."""
     import statsmodels.api as sm
 
     all_cols = [req.outcome] + req.predictors
-    df_clean = _handle_missing(df, all_cols, req.imputation)
+    df_clean = _handle_missing(df, all_cols, req.imputation).copy()
 
     if len(df_clean) < len(req.predictors) + 10:
         raise HTTPException(
@@ -82,13 +110,14 @@ def _build_logistic_nomogram(df: pd.DataFrame, req: NomogramRequest) -> dict:
         )
 
     y = pd.to_numeric(df_clean[req.outcome], errors="coerce")
-    X = df_clean[req.predictors].apply(pd.to_numeric, errors="coerce")
+    X_encoded = _encode_predictors(df_clean, req.predictors)
 
     # Drop any rows that couldn't be converted
-    valid = y.notna() & X.notna().all(axis=1)
+    valid = y.notna() & X_encoded.notna().all(axis=1)
     y = y[valid].values
-    X = X[valid].values
-    predictor_names = req.predictors
+    X_df_valid = X_encoded.loc[valid].reset_index(drop=True)
+    X = X_df_valid.values
+    predictor_names = list(X_df_valid.columns)
     n = len(y)
 
     if n < len(predictor_names) + 10:
@@ -112,7 +141,7 @@ def _build_logistic_nomogram(df: pd.DataFrame, req: NomogramRequest) -> dict:
     intercept = model.params[0]
 
     # Compute reference values (mean of each predictor in the data)
-    X_df = pd.DataFrame(X, columns=predictor_names)
+    X_df = X_df_valid
     references = X_df.mean().values
 
     # Scale: strongest predictor gets 0-100 points
@@ -232,20 +261,22 @@ def _build_cox_nomogram(df: pd.DataFrame, req: NomogramRequest) -> dict:
         )
 
     all_cols = [event_col, duration_col] + req.predictors
-    df_clean = _handle_missing(df, all_cols, req.imputation)
+    df_clean = _handle_missing(df, all_cols, req.imputation).copy()
 
-    for col in all_cols:
-        df_clean[col] = pd.to_numeric(df_clean[col], errors="coerce")
-    df_clean = df_clean.dropna()
-    n = len(df_clean)
+    ev_ser = pd.to_numeric(df_clean[event_col], errors="coerce")
+    dur_ser = pd.to_numeric(df_clean[duration_col], errors="coerce")
+    X_encoded = _encode_predictors(df_clean, req.predictors)
+    predictor_names = list(X_encoded.columns)
+    cox_df = pd.concat([X_encoded, dur_ser.rename(duration_col), ev_ser.rename(event_col)], axis=1).dropna()
+    n = len(cox_df)
 
-    if n < len(req.predictors) + 10:
+    if n < len(predictor_names) + 10:
         raise HTTPException(status_code=400, detail=f"Insufficient valid data: {n} rows")
 
     cph = CoxPHFitter()
     try:
         cph.fit(
-            df_clean[req.predictors + [duration_col, event_col]],
+            cox_df[predictor_names + [duration_col, event_col]],
             duration_col=duration_col,
             event_col=event_col,
         )
@@ -253,9 +284,8 @@ def _build_cox_nomogram(df: pd.DataFrame, req: NomogramRequest) -> dict:
         raise HTTPException(status_code=400, detail=f"Cox model fitting failed: {str(e)}")
 
     coefficients = cph.params_.values
-    predictor_names = req.predictors
 
-    X_df = df_clean[predictor_names]
+    X_df = cox_df[predictor_names]
     references = X_df.mean().values
 
     abs_coefs = np.abs(coefficients)

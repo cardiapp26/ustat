@@ -609,6 +609,14 @@ def missing_data_sensitivity(req: SensitivityRequest):
     change under different MNAR assumptions.
     """
     df_full = _get_df(req.session_id)
+    req_cols = [req.outcome] + list(req.predictors)
+    if req.duration_col:
+        req_cols.append(req.duration_col)
+    if req.event_col:
+        req_cols.append(req.event_col)
+    missing_cols = [c for c in dict.fromkeys(req_cols) if c not in df_full.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Columns not found: {missing_cols}")
 
     # First simulate the desired missingness mechanism on top of existing missingness
     df_sim = simulate_missingness(

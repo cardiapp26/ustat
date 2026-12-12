@@ -147,16 +147,17 @@ def mcar_test(req: MCARRequest):
     if total_missing == 0:
         return {
             "test": "Little's MCAR Test",
-            "statistic": 0.0,
-            "chi2": 0.0,
-            "df": 0,
-            "p": 1.0,
-            "significant": False,
+            "applicable": False,
+            "statistic": None,
+            "chi2": None,
+            "df": None,
+            "p": None,
+            "significant": None,
             "effect_sizes": [],
             "assumptions": [],
             "interpretation": "No missing data detected — MCAR test not applicable.",
             "result_text": "No missing data were detected in the selected columns. Little's MCAR test is not applicable.",
-            "export_rows": [["Statistic", "Value"], ["Note", "No missing data"]],
+            "export_rows": [["Statistic", "Value"], ["Status", "Not applicable (no missing data)"]],
             "r_code": "library(naniar)\nmcar_test(data)",
         }
 
@@ -237,6 +238,7 @@ def mcar_test(req: MCARRequest):
 
     return {
         "test": "Little's MCAR Test",
+        "applicable": True,
         "statistic": round(chi2_val, 4),
         "chi2": round(chi2_val, 4),
         "df": df_val,
