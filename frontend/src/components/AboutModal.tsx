@@ -445,7 +445,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
               <a href="https://github.com/cardiapp26/ustat" target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">Source (GitHub) →</a>
             </div>
             <p className="text-[10px] text-gray-500 mt-2">
-              Vulnerability disclosure: <a href="mailto:security@drtr.uk?subject=%5BuSTAT-security%5D" className="text-indigo-600 hover:underline">security@drtr.uk</a> (use the <code>[uSTAT-security]</code> subject prefix). We acknowledge within 5 business days. General contact: <a href="mailto:contact@drtr.uk" className="text-indigo-600 hover:underline">contact@drtr.uk</a>.
+              Vulnerability disclosure: <a href="mailto:adycovs@gmail.com?subject=%5BuSTAT-security%5D" className="text-indigo-600 hover:underline">adycovs@gmail.com</a> (use the <code>[uSTAT-security]</code> subject prefix). We acknowledge within 5 business days. General contact: <a href="mailto:adycovs@gmail.com" className="text-indigo-600 hover:underline">adycovs@gmail.com</a>.
             </p>
           </Section>
 

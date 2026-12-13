@@ -358,4 +358,4 @@ the browser console output, and (if relevant) a minimal anonymised dataset.
 - [Security Overview](frontend/public/security.html) — public-facing
   hardening summary.
 - Open an issue or email
-  [contact@drtr.uk](mailto:contact@drtr.uk) for anything else.
+  [adycovs@gmail.com](mailto:adycovs@gmail.com) for anything else.

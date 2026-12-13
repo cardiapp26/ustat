@@ -105,8 +105,8 @@ replay script.
 - **Guides:** See **[USAGE.md](USAGE.md)** for a step-by-step walkthrough and **[MANUAL.md](MANUAL.md)** for the complete tab-by-tab reference (also structured for AI assistants).
 
 Operated by **Dr. Yusuf Hoşoğlu** (Editor) & **Dr. Ayşe Hoşoğlu** (Associate Editor).
-General contact: [contact@drtr.uk](mailto:contact@drtr.uk)
-Vulnerability disclosure: [security@drtr.uk](mailto:security@drtr.uk?subject=%5BuSTAT-security%5D) (prefix subject with `[uSTAT-security]`) · RFC 9116 contact at `/.well-known/security.txt`.
+General contact: [adycovs@gmail.com](mailto:adycovs@gmail.com)
+Vulnerability disclosure: [adycovs@gmail.com](mailto:adycovs@gmail.com?subject=%5BuSTAT-security%5D) (prefix subject with `[uSTAT-security]`) · RFC 9116 contact at `/.well-known/security.txt`.
 
 ---
 
@@ -274,7 +274,7 @@ See [`backend/SECURITY.md`](backend/SECURITY.md) for the full list of available 
 | `ENABLE_CODE_RUNNER`      | `0`                  | `0` (keep disabled unless needed) |
 | `CSP_ENFORCE`             | `0`                  | `1` |
 | `CORS_ALLOWED_ORIGINS`    | (dev + prod domain)  | Set to your actual domains |
-| `SECURITY_CONTACT_EMAIL`  | `security@drtr.uk`   | Your security email |
+| `SECURITY_CONTACT_EMAIL`  | `adycovs@gmail.com`  | Your security email |
 
 ```bash
 # Example hardened production values
@@ -386,7 +386,7 @@ Highlights:
 - No persistent storage, no accounts, no third-party analytics or trackers.
 
 If you discover a vulnerability, email
-[security@drtr.uk](mailto:security@drtr.uk?subject=%5BuSTAT-security%5D)
+[adycovs@gmail.com](mailto:adycovs@gmail.com?subject=%5BuSTAT-security%5D)
 with the `[uSTAT-security]` subject prefix. We acknowledge within 5 business
 days.
 
