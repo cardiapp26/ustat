@@ -90,5 +90,5 @@ The frontend hides the Code tab when `/api/code/status` reports `enabled=false`.
 
 ### Reporting
 
-If you discover a sandbox escape, please email **adycovs@gmail.com** privately
-before public disclosure.
+If you discover a sandbox escape, please email **security@drtr.uk** privately
+before public disclosure (use the `[uSTAT-security]` subject prefix).

@@ -1,7 +1,9 @@
 # uSTAT — Usage Guide
 
 A step-by-step companion to the [README](README.md). Each section assumes you
-have <https://ustat.drtr.uk> open in a recent Chrome / Firefox / Safari / Edge.
+have <https://ustat.drtr.uk> open in a recent Chrome / Firefox / Safari / Edge
+(or the offline [uSTAT Desktop app](https://github.com/cardiapp26/ustat/releases/latest)
+installed on macOS, Windows, or Linux).
 
 > **Looking for "which test do I run, and how?"** See **[MANUAL.md](MANUAL.md)** —
 > a complete, screenshot-illustrated reference that maps every analysis to its
@@ -42,7 +44,8 @@ Supported formats (auto-detected from the file extension):
 | `.sav`                   | SPSS — value labels and variable labels are preserved. |
 | `.sas7bdat`              | SAS.                                                   |
 | `.dta`                   | Stata.                                                 |
-| `.json` (uSTAT session)  | Reload a previously saved session (variables, labels, filters, audit). |
+| `.ustat` (uSTAT project) | Reload a saved project (data, labels, filters, settings, stamped results, replay steps). |
+| `.json` (legacy session) | Reload a previously saved v1.x session JSON. |
 
 Drop the file on the **Statistical Analysis** tile on the splash screen, or
 click to browse.
@@ -216,10 +219,10 @@ The **PSM** tab also has a Survival outcome path (see §10).
    percentiles, …).
 3. (Optional) Tick **Show SMD** to display the standardised mean difference
    for each variable.
-4. (Optional) Tick **Test normality within each group** — runs Shapiro-Wilk
-   / Lilliefors on **each group separately** and takes the parametric path
-   only when every group passes p > 0.05. Stricter than the default
-   pooled-sample check.
+4. **Test normality within each group** is **on by default** whenever a
+   group column is set — it runs Shapiro-Wilk / Lilliefors on **each group
+   separately** and takes the parametric path only when every group passes
+   p > 0.05. Untick it if you want a pooled-sample normality check instead.
 5. Select variables and press **Generate Table**.
 
 Output: variable names down the left, statistic per group across the top,
@@ -313,11 +316,14 @@ Output goes to two tabs:
 
 Top toolbar **Save** menu:
 
-- **Save as CSV** — dataset only (current edits, no metadata).
+- **Save as CSV / TSV** — dataset only (current edits, no metadata).
 - **Save as XLSX** — same, in Excel with a value-labels sheet.
-- **Save Session (.json)** — dataset + variable labels + value labels +
-  filters + audit trail + Dictionary metadata. Drop the JSON back on the
-  splash screen later to resume exactly where you left off.
+- **Save as SPSS (.sav)** — dataset with variable and value labels preserved.
+- **Save Project (.ustat)** — dataset + variable/value labels + missing codes +
+  filters + panel settings + stamped results + replay steps. Drop the `.ustat`
+  file back on the splash screen later to resume exactly where you left off, or
+  export a runnable Python / R replay script.
+- **Save Session (.json)** — legacy JSON snapshot format.
 
 The matched cohort from PSM is also stored as a session under
 `<original_session_id>_psm`, downloadable from its own toolbar.
@@ -352,4 +358,4 @@ the browser console output, and (if relevant) a minimal anonymised dataset.
 - [Security Overview](frontend/public/security.html) — public-facing
   hardening summary.
 - Open an issue or email
-  [adycovs@gmail.com](mailto:adycovs@gmail.com) for anything else.
+  [contact@drtr.uk](mailto:contact@drtr.uk) for anything else.
