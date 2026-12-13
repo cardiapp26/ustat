@@ -42,6 +42,23 @@ async function selectMethod(user: ReturnType<typeof userEvent.setup>, title: str
 }
 
 describe('SurvivalAdvancedPanel', () => {
+  it('omits a saved Fine-Gray predictor when KM uses it as duration', async () => {
+    installSession(survivalSession())
+    useStore.getState().setPanelCache('survival', { fgPredictors: ['AGE', 'TIME'] })
+    let payload: unknown
+    server.use(http.post('/api/survival_advanced/fine_gray', async ({ request }) => {
+      payload = await request.json()
+      return HttpResponse.json({})
+    }))
+    const user = userEvent.setup()
+    render(<SurvivalAdvancedPanel />)
+    await user.selectOptions(selectAfterLabel('Duration (time)'), 'AGE')
+    await user.selectOptions(selectAfterLabel('Event (0/1)'), 'EVENT')
+    await selectMethod(user, 'Fine-Gray')
+    await user.click(screen.getByRole('button', { name: 'Run Fine-Gray' }))
+    await waitFor(() => expect(payload).toMatchObject({ predictors: ['TIME'] }))
+  })
+
   it('shows an upload prompt without an active session (no crash)', () => {
     clearSession()
     render(<SurvivalAdvancedPanel />)

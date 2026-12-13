@@ -1013,7 +1013,11 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
   const [competingEvent, setFgEvent] = usePersistedPanelState("survival", "competingEvent", legacyColumns.competingEvent);
   const fgEvent = competingEvent ?? event;
   const [fgInterest, setFgInterest] = usePersistedPanelState("survival", "fgInterest", 1);
-  const [fgPredictors, setFgPredictors] = usePersistedPanelState<string[]>("survival", "fgPredictors", []);
+  const [savedFgPredictors, setFgPredictors] = usePersistedPanelState<string[]>("survival", "fgPredictors", []);
+  const fgPredictors = useMemo(
+    () => savedFgPredictors.filter((column) => ![duration, fgEvent, group].includes(column)),
+    [savedFgPredictors, duration, fgEvent, group],
+  );
   const [fgPredFilter, setFgPredFilter] = useState("");
   const fgParams = {
     fgDuration: duration, fgEvent, fgInterest, fgGroup: group, fgPredictors,
@@ -1143,8 +1147,16 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
   }, [kmRiskTable, kmShowCensors, kmResult, kmStale]);
 
   // Cox state
-  const [coxPreds, setCoxPreds] = usePersistedPanelState<string[]>("survival", "coxPreds", []);
-  const [coxInteractions, setCoxInteractions] = usePersistedPanelState<Array<[string, string]>>("survival", "coxInteractions", []);
+  const [savedCoxPreds, setCoxPreds] = usePersistedPanelState<string[]>("survival", "coxPreds", []);
+  const coxPreds = useMemo(
+    () => savedCoxPreds.filter((column) => ![duration, event].includes(column)),
+    [savedCoxPreds, duration, event],
+  );
+  const [savedCoxInteractions, setCoxInteractions] = usePersistedPanelState<Array<[string, string]>>("survival", "coxInteractions", []);
+  const coxInteractions = useMemo(
+    () => savedCoxInteractions.filter(([a, b]) => coxPreds.includes(a) && coxPreds.includes(b)),
+    [savedCoxInteractions, coxPreds],
+  );
   const [coxIxA, setCoxIxA] = useState<string>("");
   const [coxIxB, setCoxIxB] = useState<string>("");
   // The interaction pickers (coxIxA/B) are not in here: only the added pairs are sent.
@@ -1289,7 +1301,11 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
 
   // Time-horizon sensitivity (Cox at multiple administrative-censoring windows)
   const [chPredictor, setChPredictor] = usePersistedPanelState("survival", "chPredictor", "");
-  const [chCovariates, setChCovariates] = usePersistedPanelState<string[]>("survival", "chCovariates", []);
+  const [savedChCovariates, setChCovariates] = usePersistedPanelState<string[]>("survival", "chCovariates", []);
+  const chCovariates = useMemo(
+    () => savedChCovariates.filter((column) => ![duration, event, chPredictor].includes(column)),
+    [savedChCovariates, duration, event, chPredictor],
+  );
   const [chHorizons, setChHorizons] = usePersistedPanelState("survival", "chHorizons", "365, 730");
   const [chLabels, setChLabels] = usePersistedPanelState("survival", "chLabels", "1 year, 2 years");
   const chHorizonList = parseTimes(chHorizons);
@@ -1322,7 +1338,11 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
   // cluster effect. Advanced knobs (nested/correlated clusters, parametric
   // baseline, estimation method, penalizer) stay at their backend defaults.
   const [frCluster, setFrCluster] = usePersistedPanelState("survival", "frailtyCluster", "");
-  const [frPredictors, setFrPredictors] = usePersistedPanelState<string[]>("survival", "frailtyPredictors", []);
+  const [savedFrPredictors, setFrPredictors] = usePersistedPanelState<string[]>("survival", "frailtyPredictors", []);
+  const frPredictors = useMemo(
+    () => savedFrPredictors.filter((column) => ![duration, event, frCluster].includes(column)),
+    [savedFrPredictors, duration, event, frCluster],
+  );
   const [frDist, setFrDist] = usePersistedPanelState("survival", "frailtyDistribution", "gamma");
   const {
     result: frailtyResult, setResult: setFrailtyResult, stale: frStale, staleReasons: frWhy,
@@ -1379,7 +1399,11 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
 
   // Landmark state
   const [lmTime, setLmTime] = usePersistedPanelState("survival", "lmTime", "");
-  const [lmPreds, setLmPreds] = usePersistedPanelState<string[]>("survival", "lmPreds", []);
+  const [savedLmPreds, setLmPreds] = usePersistedPanelState<string[]>("survival", "lmPreds", []);
+  const lmPreds = useMemo(
+    () => savedLmPreds.filter((column) => ![duration, event].includes(column)),
+    [savedLmPreds, duration, event],
+  );
   const {
     result: lmResult, setResult: setLmResult, stale: lmStale, staleReasons: lmWhy,
   } = useStampedResult<LandmarkResult>("survival_landmark", {
@@ -3299,7 +3323,7 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
             )}
           </p>
           <div className="border border-gray-200 rounded-lg overflow-y-auto max-h-36 divide-y divide-gray-100">
-            {pickCols.map((c) => (
+            {pickCols.filter((c) => c.name !== duration && c.name !== event).map((c) => (
               <label key={c.name} className={`flex items-center gap-2 px-3 py-1.5 cursor-pointer transition-colors text-xs
                 ${coxPreds.includes(c.name) ? "bg-indigo-50 text-indigo-800" : "hover:bg-gray-50 text-gray-700"}`}>
                 <input
@@ -3348,7 +3372,7 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
               </select>
               <button
                 onClick={() => {
-                  if (!coxIxA || !coxIxB || coxIxA === coxIxB) return;
+                  if (!coxPreds.includes(coxIxA) || !coxPreds.includes(coxIxB) || coxIxA === coxIxB) return;
                   const exists = coxInteractions.some(
                     ([a, b]) => (a === coxIxA && b === coxIxB) || (a === coxIxB && b === coxIxA),
                   );
@@ -3356,7 +3380,7 @@ function SurvivalAdvancedPanelBody({ session }: { session: Session }) {
                   setCoxInteractions([...coxInteractions, [coxIxA, coxIxB]]);
                   setCoxIxA(""); setCoxIxB("");
                 }}
-                disabled={!coxIxA || !coxIxB || coxIxA === coxIxB}
+                disabled={!coxPreds.includes(coxIxA) || !coxPreds.includes(coxIxB) || coxIxA === coxIxB}
                 className="text-xs px-2 py-1 rounded border border-indigo-300 text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 transition-colors"
               >
                 + Add
