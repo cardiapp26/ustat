@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 
-const VERSION = "3.7.1";
-const BUILD = 371;
+const VERSION = "3.8.0";
+const BUILD = 380;
 // Zenodo concept DOI — resolves to the most recent release, so it does not
 // need bumping per version. Each release also gets its own version DOI.
 const CONCEPT_DOI = "10.5281/zenodo.21610852";
@@ -96,59 +96,58 @@ const METHODS: MethodGroup[] = [
   {
     group: "Descriptive & normality",
     items: [
-      { name: "Mean / SD / median / IQR", impl: "pandas + NumPy" },
-      { name: "Shapiro-Wilk normality", impl: "scipy.stats.shapiro" },
-      { name: "Kolmogorov-Smirnov", impl: "scipy.stats.kstest" },
+      { name: "Mean / SD / median / IQR / geometric mean", impl: "pandas + NumPy" },
+      { name: "Shapiro-Wilk / Anderson-Darling / Lilliefors KS", impl: "scipy.stats.shapiro + nortest-matched AD & Lilliefors" },
+      { name: "D'Agostino-Pearson K² / Jarque-Bera", impl: "scipy.stats.normaltest / jarque_bera" },
       { name: "Levene homogeneity of variance", impl: "scipy.stats.levene" },
-      { name: "Q-Q plot", impl: "scipy.stats.probplot" },
-      { name: "Skewness / kurtosis", impl: "scipy.stats.skew / kurtosis" },
+      { name: "Q-Q plot (R ppoints / qqline convention)", impl: "scipy.stats.norm.ppf + custom quartile line" },
+      { name: "Skewness / excess kurtosis + SE (SPSS / e1071 type 2)", impl: "scipy.stats.skew / kurtosis" },
     ],
   },
   {
     group: "Hypothesis tests — continuous",
     items: [
-      { name: "Independent-samples t-test", impl: "scipy.stats.ttest_ind" },
+      { name: "Independent-samples t-test (Student / Welch)", impl: "scipy.stats.ttest_ind" },
       { name: "Paired t-test", impl: "scipy.stats.ttest_rel" },
-      { name: "One-way ANOVA", impl: "scipy.stats.f_oneway" },
-      { name: "Two-way ANOVA / ANCOVA", impl: "statsmodels.formula.api.ols + anova_lm" },
+      { name: "One-way ANOVA (classic + Welch)", impl: "scipy.stats.f_oneway + statsmodels" },
+      { name: "Two-way ANOVA (EMMs, simple effects, Dunnett) / ANCOVA", impl: "statsmodels.formula.api.ols + anova_lm" },
       { name: "Repeated-measures ANOVA / Mixed ANOVA", impl: "statsmodels.formula.api.mixedlm" },
-      { name: "Tukey HSD post-hoc", impl: "scipy.stats.tukey_hsd" },
-      { name: "Mann-Whitney U", impl: "scipy.stats.mannwhitneyu" },
-      { name: "Wilcoxon signed-rank", impl: "scipy.stats.wilcoxon" },
-      { name: "Kruskal-Wallis", impl: "scipy.stats.kruskal" },
-      { name: "Friedman", impl: "scipy.stats.friedmanchisquare" },
+      { name: "Tukey HSD / Games-Howell / Dunn post-hoc", impl: "scipy.stats.tukey_hsd + scikit-posthocs" },
+      { name: "Mann-Whitney U / Wilcoxon signed-rank", impl: "scipy.stats.mannwhitneyu / wilcoxon" },
+      { name: "Kruskal-Wallis / Friedman / Jonckheere-Terpstra", impl: "scipy.stats.kruskal / friedmanchisquare + JT trend" },
     ],
   },
   {
     group: "Categorical tests",
     items: [
-      { name: "Chi-square / Fisher's exact", impl: "scipy.stats.chi2_contingency / fisher_exact" },
+      { name: "Pearson χ² / Fisher's exact / Fisher-Freeman-Halton (r × c)", impl: "scipy.stats.chi2_contingency / fisher_exact + FFH" },
       { name: "McNemar / Cochran's Q", impl: "statsmodels.stats.contingency_tables" },
-      { name: "Mantel-Haenszel", impl: "statsmodels.stats.contingency_tables.StratifiedTable" },
+      { name: "Mantel-Haenszel stratified OR", impl: "statsmodels.stats.contingency_tables.StratifiedTable" },
+      { name: "Cochran-Armitage trend test", impl: "custom (Agresti §3.2.4)" },
       { name: "Binomial / one- & two-proportion", impl: "scipy.stats.binomtest, statsmodels.stats.proportion" },
     ],
   },
   {
-    group: "Correlation",
+    group: "Correlation & agreement",
     items: [
-      { name: "Pearson", impl: "scipy.stats.pearsonr" },
-      { name: "Spearman", impl: "scipy.stats.spearmanr" },
-      { name: "Kendall's tau", impl: "scipy.stats.kendalltau" },
-      { name: "Intraclass correlation (ICC)", impl: "pingouin / statsmodels mixed model" },
-      { name: "Cohen's kappa", impl: "scikit-learn cohen_kappa_score" },
+      { name: "Pearson / Spearman / Kendall's tau", impl: "scipy.stats.pearsonr / spearmanr / kendalltau" },
+      { name: "Partial correlation (controlling for covariates)", impl: "residualised OLS + scipy.stats.t" },
+      { name: "Intraclass correlation (ICC) / Lin's CCC", impl: "statsmodels mixed / ANOVA + Lin (1989)" },
+      { name: "Cohen's κ / Fleiss' κ", impl: "scikit-learn cohen_kappa_score + Fleiss (1971)" },
     ],
   },
   {
     group: "Regression",
     items: [
       { name: "Linear regression + diagnostics (incl. HC3 robust SE)", impl: "statsmodels.formula.api.ols" },
-      { name: "Logistic regression (with OR & CI)", impl: "statsmodels.formula.api.logit" },
-      { name: "Poisson / negative binomial", impl: "statsmodels GLM (Poisson / NegativeBinomial)" },
+      { name: "Logistic regression (OR & CI) / Firth penalized logistic", impl: "statsmodels.formula.api.logit + Firth (1993)" },
+      { name: "Poisson / negative binomial / Gamma", impl: "statsmodels GLM" },
       { name: "Polynomial regression (degree 2–5)", impl: "patsy + statsmodels.ols" },
       { name: "Linear mixed-effects model (LMM)", impl: "statsmodels.formula.api.mixedlm" },
-      { name: "Gamma regression", impl: "statsmodels GLM (Gamma)" },
       { name: "Ordinal logistic (proportional odds + Brant test)", impl: "statsmodels.miscmodels.ordinal_model.OrderedModel" },
       { name: "GEE (binomial / gaussian / poisson; exch / AR / indep)", impl: "statsmodels.genmod.GEE" },
+      { name: "Threshold (two-piecewise) regression + profile likelihood", impl: "profile likelihood + LR test (linear / logistic / Cox)" },
+      { name: "Progressive adjustment & subgroup P for interaction", impl: "complete-case nested fits + interaction LR/Wald test" },
       { name: "Stepwise selection (forward / backward / both; AIC / BIC / p)", impl: "custom" },
     ],
   },
@@ -173,7 +172,7 @@ const METHODS: MethodGroup[] = [
   {
     group: "Meta-analysis",
     items: [
-      { name: "Fixed + random effects (DL / Paule-Mandel τ²) + prediction interval", impl: "custom (inverse-variance) + scipy" },
+      { name: "Fixed + random effects (DL / Paule-Mandel / REML τ²) + Hartung-Knapp & prediction interval", impl: "inverse-variance + REML + scipy" },
       { name: "Effect from 2×2 (OR / RR / RD) with continuity correction", impl: "custom" },
       { name: "Subgroup analysis + between-group Q", impl: "custom" },
       { name: "Meta-regression (moderator)", impl: "statsmodels.WLS" },
@@ -252,34 +251,36 @@ const METHODS: MethodGroup[] = [
   {
     group: "Causal & missing data",
     items: [
-      { name: "Propensity score matching (PSM)", impl: "scikit-learn LogisticRegression + greedy/optimal match" },
-      { name: "Inverse Probability of Treatment Weighting (IPTW)", impl: "custom (PS inversion → ATE / ATT / overlap weights + weighted GLM / Cox + robust or bootstrap SE)" },
-      { name: "Standardized mean differences", impl: "custom" },
-      { name: "MICE multiple imputation", impl: "scikit-learn IterativeImputer" },
-      { name: "Little's MCAR test", impl: "custom (Little 1988)" },
+      { name: "Propensity score matching (PSM) + Rosenbaum bounds", impl: "scikit-learn LogisticRegression + greedy/optimal match" },
+      { name: "Inverse Probability of Treatment Weighting (IPTW)", impl: "ATE / ATT / overlap weights + weighted GLM / Cox" },
+      { name: "IV / 2SLS, mediation, SEM / path analysis, DiD, RDD", impl: "statsmodels + semopy" },
+      { name: "Standardized mean differences & E-value / QBA", impl: "Austin (2011) + VanderWeele & Ding (2017)" },
+      { name: "MICE multiple imputation + MNAR delta sensitivity", impl: "scikit-learn IterativeImputer + Rubin pooling" },
+      { name: "Little's MCAR test", impl: "Little (1988)" },
     ],
   },
   {
-    group: "Agreement & reliability",
+    group: "Factor analysis, Bayesian & reliability",
     items: [
-      { name: "Bland-Altman", impl: "custom" },
-      { name: "Deming / Passing-Bablok regression", impl: "custom + scipy.stats.theilslopes" },
-      { name: "Cronbach's alpha", impl: "custom (covariance-based)" },
+      { name: "Exploratory Factor Analysis (EFA) & PCA (Varimax / Promax)", impl: "KMO, Bartlett, eigen / factor rotation" },
+      { name: "Bayesian JZS t-test, correlation & regression (BF₁₀ / BF₀₁)", impl: "Cauchy JZS / Savage-Dickey / BIC approximation" },
+      { name: "Bland-Altman / Deming / Passing-Bablok regression", impl: "scipy.stats.theilslopes + orthogonal Deming" },
+      { name: "Cronbach's alpha & McDonald's omega (ω)", impl: "covariance alpha + factor-analytic omega" },
     ],
   },
   {
     group: "Power analysis",
     items: [
       { name: "t-test / ANOVA / proportions / correlation power", impl: "statsmodels.stats.power" },
-      { name: "Cox / log-rank sample size", impl: "custom (Schoenfeld 1981, Freedman 1982)" },
+      { name: "Cox / log-rank sample size (with attrition adjustment)", impl: "Schoenfeld (1981), Freedman (1982)" },
     ],
   },
   {
-    group: "Clinical calculators",
+    group: "Clinical & cardiometabolic calculators",
     items: [
-      { name: "CHA₂DS₂-VASc, HAS-BLED, GRACE, TIMI", impl: "deterministic formulas" },
-      { name: "eGFR (CKD-EPI 2021), QTc (Bazett, Fridericia, Framingham)", impl: "deterministic formulas" },
-      { name: "H2FPEF, MAGGIC", impl: "deterministic formulas" },
+      { name: "CHA₂DS₂-VASc, HAS-BLED, GRACE, TIMI, H2FPEF, MAGGIC", impl: "deterministic formulas" },
+      { name: "eGFR (CKD-EPI 2021), QTc (Bazett, Fridericia, Framingham), FIB-4", impl: "deterministic formulas" },
+      { name: "Lipids & inflammation: non-HDL, Castelli I, AIP, CMI, LMR, CAR, CALLY, HALP, MHR, Naples", impl: "unit-aware deterministic formulas" },
     ],
   },
 ];
@@ -355,7 +356,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           {/* ── What is uSTAT ──────────────────────────────────────────────── */}
           <Section title="What is uSTAT?">
             <p className="text-xs text-gray-700 leading-relaxed">
-              uSTAT is a free, browser-based statistical analysis platform — an SPSS / R / Stata alternative for clinicians, biostatisticians, and medical researchers. Editor <strong>Dr. Yusuf Ho&#x15F;o&#x11F;lu</strong>, Associate Editor <strong>Dr. Ay&#x15F;e Ho&#x15F;o&#x11F;lu</strong>. Upload CSV, Excel, SPSS (.sav), SAS (.sas7bdat), or Stata (.dta) files and run 90+ analyses — from t-tests to machine learning, survival, meta-analysis, and non-inferiority trials — in your browser. No installation, no account, no usage limits.
+              uSTAT is a free statistical analysis platform — an SPSS / R / Stata alternative for clinicians, biostatisticians, and medical researchers — available in the browser, with optional local in-browser engines (R via webR, Python via Pyodide), and as an offline desktop app for macOS, Windows, and Linux. Editor <strong>Dr. Yusuf Ho&#x15F;o&#x11F;lu</strong>, Associate Editor <strong>Dr. Ay&#x15F;e Ho&#x15F;o&#x11F;lu</strong>. Upload CSV, Excel, SPSS (.sav), SAS (.sas7bdat), Stata (.dta), or <code>.ustat</code> project files and run 100+ analyses — from hypothesis tests to survival, causal inference, meta-analysis, and non-inferiority trials. No account, no usage limits.
             </p>
           </Section>
 
@@ -363,10 +364,10 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           <div className="bg-indigo-50 rounded-xl p-4 space-y-2">
             <h3 className="text-xs font-bold text-indigo-900 uppercase tracking-wider">Highlights</h3>
             <ul className="text-xs text-indigo-800 space-y-1.5 list-none">
-              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Zero-code</strong> — point-and-click for every analysis. No syntax to learn.</span></li>
-              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Auto test selection</strong> — picks the right test from normality, sample size, and variable type.</span></li>
-              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Free forever</strong> — no account, no paywall, no usage limits.</span></li>
-              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Publication-ready output</strong> — Table 1 (AMA), 600 DPI charts, Word/Excel export.</span></li>
+              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Zero-code &amp; reproducible</strong> — point-and-click for every analysis, with <code>.ustat</code> projects and runnable Python / R replay scripts.</span></li>
+              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Auto test selection</strong> — picks the right test from normality, sample size, and variable type, with provenance stamped on every result.</span></li>
+              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Web, in-browser &amp; desktop</strong> — run on the server, locally in your browser (webR / Pyodide), or offline with the desktop app.</span></li>
+              <li className="flex gap-2"><span className="text-indigo-400 flex-shrink-0">•</span><span><strong>Publication-ready output</strong> — Table 1 (AMA), journal-width figures up to 600 DPI (with embedded print DPI), Word / Excel / SPSS export.</span></li>
             </ul>
           </div>
 
@@ -393,29 +394,29 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
               ))}
             </div>
             <p className="text-[10px] text-gray-500 mt-3 leading-relaxed">
-              Standard references applied: Hosmer-Lemeshow for logistic calibration · Schoenfeld residuals for Cox PH · Benjamini-Hochberg for FDR · DeLong (1988) for paired ROC comparison · Vickers & Elkin (2006) for decision curve analysis. Source code available on request.
+              Standard references applied: Hosmer-Lemeshow for logistic calibration · Schoenfeld residuals for Cox PH · Benjamini-Hochberg for FDR · DeLong (1988) for paired ROC comparison · Vickers &amp; Elkin (2006) for decision curve analysis. Open-source (MIT License) on GitHub.
             </p>
           </Section>
 
           {/* ── Packages ───────────────────────────────────────────────────── */}
           <Section title="Underlying packages">
             <ul className="text-xs text-gray-700 space-y-1 list-none pl-3">
-              <li><strong>SciPy</strong> 1.15 · <strong>statsmodels</strong> 0.14 · <strong>lifelines</strong> 0.30 · <strong>scikit-learn</strong> 1.6</li>
-              <li><strong>pandas</strong> 2.2 · <strong>NumPy</strong> 2.2 · <strong>patsy</strong> 0.5</li>
+              <li><strong>SciPy</strong> 1.14 · <strong>statsmodels</strong> 0.14 · <strong>lifelines</strong> 0.30 · <strong>scikit-learn</strong> 1.6 · <strong>semopy</strong> 2.3</li>
+              <li><strong>pandas</strong> 2.2 · <strong>NumPy</strong> 2.0 · <strong>patsy</strong> 0.5</li>
               <li><strong>pyreadstat</strong> 1.2 (SPSS / SAS / Stata I/O) · <strong>openpyxl</strong> 3.1 / <strong>xlrd</strong> 2.0 (Excel)</li>
-              <li><strong>FastAPI</strong> 0.115 + <strong>Uvicorn</strong> 0.34 (backend) · <strong>React</strong> 19 + <strong>Plotly.js</strong> 3.4 (frontend)</li>
+              <li><strong>FastAPI</strong> 0.136 + <strong>Uvicorn</strong> 0.34 (backend) · <strong>React</strong> 19 + <strong>Plotly.js</strong> 3.4 (frontend) · <strong>Tauri</strong> 2 (desktop)</li>
             </ul>
           </Section>
 
           {/* ── Usage guide ────────────────────────────────────────────────── */}
           <Section title="Usage guide">
             <ol className="text-xs text-gray-700 space-y-1.5 list-decimal pl-5">
-              <li><strong>Upload</strong> — drop a CSV / Excel / SPSS / SAS / Stata file on the Statistical Analysis tile. Variables are auto-typed (numeric / categorical / date).</li>
-              <li><strong>Inspect & clean</strong> — review the grid, rename columns, recode levels, fill blanks (mean / median / MICE), filter cases, compute new variables.</li>
-              <li><strong>Pick an analysis</strong> from the sidebar (descriptive, hypothesis tests, correlation, regression, survival, ROC, PSM, Table 1, power…).</li>
-              <li><strong>Configure</strong> — pick variables & groups. uSTAT auto-suggests the correct test from normality, sample size, and variable type.</li>
-              <li><strong>Read results</strong> — every output includes effect sizes, CIs, assumption diagnostics, and a plain-English interpretation.</li>
-              <li><strong>Export</strong> — 600 DPI charts, Word/Excel tables, full session as JSON to resume later.</li>
+              <li><strong>Upload</strong> — drop a CSV / Excel / SPSS / SAS / Stata / <code>.ustat</code> file on the Statistical Analysis tile. Variables are auto-typed (numeric / categorical / date).</li>
+              <li><strong>Inspect &amp; clean</strong> — review the grid, set missing codes and ordinal order in the Dictionary, recode levels, fill blanks (mean / median / MICE), filter cases, join files, or compute new variables.</li>
+              <li><strong>Pick an analysis</strong> from the top navigation bar (or press <code>⌘K</code> / use the search bar to jump to any test, model, survival, ROC, PSM, Table 1, or power analysis).</li>
+              <li><strong>Configure</strong> — pick variables &amp; groups. uSTAT auto-suggests the right test from normality, sample size, and variable type.</li>
+              <li><strong>Read results</strong> — every output includes effect sizes, 95% CIs, assumption diagnostics, provenance, and a plain-English interpretation.</li>
+              <li><strong>Export</strong> — journal-sized figures (up to 600 DPI), Word/Excel tables, SPSS (<code>.sav</code>), reproducible <code>.ustat</code> projects, and runnable Python / R replay scripts.</li>
               <li><strong>Power-only?</strong> Click the Power Analysis tile. No data required.</li>
             </ol>
           </Section>
@@ -423,7 +424,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           {/* ── Privacy & Data Handling ────────────────────────────────────── */}
           <Section title="Privacy & data handling">
             <p className="text-xs text-gray-700 leading-relaxed">
-              uSTAT is a <strong>server-side</strong> application: your file is sent to our backend, parsed in RAM, and bound to a session ID. It is <strong>never written to disk</strong> and is automatically discarded 30 minutes after your last activity (<code>SESSION_TTL_SECONDS = 1800</code> in <code>backend/services/store.py</code>). No account, no persistent identifiers, no logs of your data. Stack and code are <a href="https://github.com/cardiapp26/ustat" className="text-indigo-600 hover:underline" target="_blank" rel="noreferrer">public on GitHub</a> for independent review.
+              In the default web mode, uSTAT runs <strong>server-side</strong>: your file is sent to the backend, parsed in RAM, and bound to a session ID. It is <strong>never written to disk</strong> and is automatically discarded 30 minutes after your last activity (<code>SESSION_TTL_SECONDS = 1800</code> in <code>backend/services/store.py</code>). When you choose a local in-browser engine (R via webR or Python via Pyodide) for supported analyses, or use the <a href="https://github.com/cardiapp26/ustat/releases/latest" className="text-indigo-600 hover:underline" target="_blank" rel="noreferrer">desktop app</a>, computation stays on your own computer. No account, no persistent identifiers, no logs of your data. Stack and code are <a href="https://github.com/cardiapp26/ustat" className="text-indigo-600 hover:underline" target="_blank" rel="noreferrer">public on GitHub</a> for independent review.
             </p>
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-2 space-y-1.5">
               <p className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
@@ -433,7 +434,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
                 <li>Do not upload confidential or personally identifiable information (PII / PHI). Anonymise first — strip names, MRNs, dates of birth, free-text identifiers.</li>
                 <li>Process tab memory holds the dataframe while uSTAT is open. Close the tab when you're done; on shared machines, use a private / incognito window.</li>
                 <li>Disable third-party browser extensions on this domain when working with sensitive data — extensions with broad permissions can read page state.</li>
-                <li>For HIPAA / GDPR-regulated workflows, request a self-hosted or local-only build via email.</li>
+                <li>For HIPAA / GDPR-regulated workflows, use the offline <a href="https://github.com/cardiapp26/ustat/releases/latest" className="underline" target="_blank" rel="noreferrer">desktop app</a> or self-host via Docker on institutional infrastructure.</li>
               </ul>
             </div>
             <div className="flex flex-wrap gap-3 text-[11px] mt-2">
@@ -469,7 +470,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           {/* ── Footer ─────────────────────────────────────────────────────── */}
           <div className="text-[10px] text-gray-400 pt-3 border-t border-gray-100">
             <p>
-              Editor <span className="font-medium text-gray-600">Dr. Yusuf Ho&#x15F;o&#x11F;lu</span> · Associate Editor <span className="font-medium text-gray-600">Dr. Ay&#x15F;e Ho&#x15F;o&#x11F;lu</span>. &copy; 2026. All rights reserved.
+              Editor <span className="font-medium text-gray-600">Dr. Yusuf Ho&#x15F;o&#x11F;lu</span> · Associate Editor <span className="font-medium text-gray-600">Dr. Ay&#x15F;e Ho&#x15F;o&#x11F;lu</span> · MIT License · &copy; 2026.
             </p>
           </div>
         </div>
