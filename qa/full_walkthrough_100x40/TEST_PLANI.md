@@ -137,7 +137,7 @@ Diğer:
 - [ ] Medyan takip (ters KM) ve medyan sağkalım CI.
 - [ ] Cox: `age` + `arm` + `stage` + `diabetes`. Beklenen: `arm` HR yaklaşık 0.47, evre III HR > 1, C yaklaşık 0.68. PH testi: global df = terim sayısı.
 - [ ] Cox MICE: yordayıcılara `crp` ekle, eksik yöntemi MICE. Havuzlanmış HR, CI ve `fmi` görünmeli.
-- [ ] Cox zamanla değişen ve ufuk analizi (12, 24 ay).
+- [x] Cox zamanla değişen ve ufuk analizi (12, 24 ay).
 - [ ] Yaşam tablosu: 6 aylık aralıklar.
 - [ ] Gelişmiş: RMST (tau = 30) `arm` ile; landmark (6 ay), `stage` düzey başına satır; yarışan riskler `cmp_status` (CIF ve Fine-Gray); aralık sansürü `ic_l`, `ic_r`.
 - [ ] Cox tanıları: Schoenfeld, martingale, dfbeta.

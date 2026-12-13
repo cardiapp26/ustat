@@ -1,4 +1,4 @@
-# Tam tur bulguları (2026-11-12, güncelleme 2026-11-12)
+# Tam tur bulguları (2026-11-12, güncelleme 2026-12-13)
 
 Veri: `dataset.csv` (100 x 40). Yöntem: uygulama tarayıcıda açıldı, paneller arayüzden çalıştırıldı.
 Model sonuçları statsmodels ve lifelines ile bağımsız uyumlarla karşılaştırıldı.
@@ -40,12 +40,27 @@ Model sonuçları statsmodels ve lifelines ile bağımsız uyumlarla karşılaş
 | 6 | Alt grup (maruziyet `biomarker`; `sex`, `diabetes`, `stage`) | etkileşim p'leri ayrı sütunda |
 | 6 | Progressive adjustment (`arm`) | düzeltmeden sonra: Crude OR 0.55, Model 2 OR 0.44, n = 100 |
 | 8 | Cox PH, MICE ile (yordayıcıya `crp`) | 100 satır, 66 olay, havuzlama notu, PH testi (global χ² 3.60, df 5) |
+| 8 | Zamanla değişen Cox (SBP) | 100 kişi, 274 aralık, 66 olay, 0 dışlama. HR 1.012 (%95 GA 0.993–1.032), p = 0.203 |
+| 8 | Ufuk analizi (`age`, düzeltmesiz) | 12 ayda 38 olay ve HR 1.07, 24 ayda 54 olay ve HR 1.05, tam takipte 66 olay ve HR 1.04 |
 | 9 | Lojistik olasılığını sütun olarak kaydet + DCA | uçtan uca çalıştı (n = 100) |
 | 10 | IV (`arm`, enstrüman `instrument`) | n = 91, ilk aşama F = 16.5 |
 | 10 | Target trial (`arm`), RDD (`qol`, `bmi`, kesim 30) | RD -0.142; RDD LATE +2.47 (anlamsız, beklenen) |
 | 10 | PSM (`arm`, düzey `treat`) | 54 tedavi, 46 kontrol, 44 çift |
 | 11 | Little MCAR + bağımlılık taraması | `qol` için yaşla ilişki yakalandı |
 | 12 | Grafik (histogram `crp` ~ `arm`), bayat sonuç uyarısı | çalıştı |
+| 3 | Gatekeeping (örnek değerler), hız oranı | 2 ailede 1 ret, tedavi/kontrol hız oranı 0.51486 |
+| 3 | RM ANOVA ve Mixed ANOVA (üç SBP sütunu uzun biçime çevrildi) | Dengesiz veri reddedildi. 95 tam olguda RM F(2,188) = 57.2908. Mixed ANOVA sonuç verdi. |
+| 5 | Birleşik ROC | AUC = 0.6486 |
+| 6 | Offset ile Poisson | AIC = 346.68, BIC = 357.10 |
+| 9 | Dış lojistik doğrulama, NRI / IDI | Dış kohortta n = 40, NRI / IDI için ana veride n = 100 |
+| 10 | DiD (başlangıç ve 6. ay), IPTW (`arm`, `treat`) | DiD = -8.1615 (95 çift, 190 satır), IPTW n = 100 |
+| 11 | MCAR ve PMM önizlemesi | p = 0.90236, tek tamamlamada 38 hücre |
+| 12 | LMM | Tekil `pid` reddedildi, `site` ile n = 91 |
+| 12 | Kayıtlı ANCOVA, çıktı sıralama ve indirme | Tekrar çalıştırmada aynı F = 41.5457. Üç çıktı yeniden sıralandı. DOCX, PNG ve SVG indirildi. |
+
+Dış doğrulamada ana veride statsmodels ile kurulan `event_binary ~ age + bmi + C(arm) + C(stage)` modelinin tahminleri `qa/models_audit_30x50/dataset_external.csv` kohortunda kullanıldı.
+
+13 Aralık'taki tarayıcı testinde her kişinin takibi 3. ve 6. aylarda bölündü. Her aralık için başlangıçta bilinen son SBP kullanıldı. İzlem `time` değerinde kesildi ve `status` yalnız son aralığa verildi. Ayrı lifelines uyumlarında zamanla değişen SBP için HR 1.012325, yaş için sırasıyla 1.070242, 1.052249 ve 1.043148 bulundu.
 
 ## Düzeltilen hatalar
 
@@ -88,6 +103,8 @@ Model sonuçları statsmodels ve lifelines ile bağımsız uyumlarla karşılaş
 
 34. **ModelsPanel'deki ölü KM ve Cox dalları silindi** (`ModelsPanel.tsx`, `CoefTables.tsx`, `ForestPlot.tsx`, `guidance.ts`). Eski kayıtlı `cox` / `km` model değeri "linear"a dönüyor; bilinmeyen model artık sessizce Cox'a düşmüyor.
 
+35. **Sağkalım yöntemleri arasında geçişte sütun çakışması.** Süre veya olay olarak seçilen sütun artık aynı istekte yordayıcı olarak gönderilmiyor. Cox etkileşimleri de geçerli yordayıcılarla sınırlı. `SurvivalAdvancedPanel.test.tsx` içinde KM'den Fine-Gray'e geçişte istek gövdesi denetlendi.
+
 ## Açık bulgular (düzeltilmedi)
 
 Turda bulunan açık bulgu kalmadı.
@@ -96,11 +113,10 @@ Turda bulunan açık bulgu kalmadı.
 
 - **"PSM: ortak değişken seçilmeden çalıştırılınca mesaj yok"** yanlıştı. Düğme ortak değişken yokken zaten devre dışı ve altında "0 selected" yazıyor; düğme durumunu yanlış anda ölçmüştüm.
 
-## Çalıştırılmayan veya bu veriyle yapılamayan adımlar
+## Doğrulama sınırları
 
-- **Bu veriyle yapılamaz (uzun biçim gerekir):** RM ANOVA, Mixed ANOVA, DiD. Tekrarlayan olay, çok durumlu model, joint model ve dış doğrulama için `qa/models_audit_30x50/` dosyaları kullanılmalı.
-- **Çalıştırılmadı:** düzey sırası ve sözlük düzenleme, gatekeeping, epidemiyoloji, çoklu sonuç regresyonu, zamanla değişen Cox, yaşam tablosu, ML, dış doğrulama, NRI / IDI, MICE çalıştırma (Missing sekmesinden), dışa aktarım (dosya indirir), kayıtlı analizler.
-
-## Not
-
-Tüm düzeltmeler testlerle doğrulandı; backend yeniden başlatılıp arayüzde de denendi.
+- Tablo önceki tarayıcı turlarını birleştiriyor. 12 Aralık'ta 35. madde bileşen testiyle doğrulandı. Tarayıcı turunun tamamı tekrarlanmadı.
+- `stage` ve `grade` sırası ile sözlük etiketleri kaydedildi. Yeniden açılınca korundukları doğrulanmadı. Çoklu sonuç regresyonu çıktı verdi ancak değişken eşlemesi teyit edilmedi.
+- Missing sekmesinde yalnız tek tamamlama önizlendi. Beşli MICE ve eksik örüntüsü için ayrı doğrulama kaydı yok.
+- ML bu tarayıcı turunda çalıştırılmadı. Tekrarlayan olay, çok durumlu model ve joint model için ana CSV uygun yapıda değil.
+- Yaşam tablosu arayüzde yok. API'de altı aylık yedi aralığın giriş, olay ve sansür sayıları CSV ile eşleşti. 36. ayda sansürlenen 11 kişi 36–42 ay aralığında yer aldı.
