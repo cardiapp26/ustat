@@ -61,7 +61,7 @@ Environment variables read by the runner (with defaults):
 | `CODE_RUNNER_GLOBAL_PER_MIN`   | 30              | Max runs / minute server-wide            |
 | `CODE_RUNNER_MAX_CONCURRENT`   | 2               | Max concurrent in-flight runs            |
 
-**Hardened production preset** (Render dashboard or `render.yaml`):
+**Hardened production preset** (Coolify environment variables or `docker-compose.yml`):
 
 ```
 ENABLE_CODE_RUNNER=1
@@ -73,7 +73,7 @@ CODE_RUNNER_GLOBAL_PER_MIN=10
 CODE_RUNNER_MAX_CONCURRENT=1
 ```
 
-IP buckets honour `X-Forwarded-For` (set by Render's reverse proxy) so the
+IP buckets honour `X-Forwarded-For` (set by the reverse proxy) so the
 real client IP is rate-limited, not the proxy.
 
 ### Disabling at runtime
