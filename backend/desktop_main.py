@@ -45,6 +45,11 @@ def _find_port(preferred: int = 18731) -> int:
 
 
 def main() -> None:
+    # Headless backend before any matplotlib import (scikit_posthocs pulls in
+    # matplotlib.pyplot at package import time, while tkinter is excluded from
+    # the desktop bundle).
+    os.environ.setdefault("MPLBACKEND", "Agg")
+
     parser = argparse.ArgumentParser(description="uSTAT backend server")
     parser.add_argument(
         "--port",

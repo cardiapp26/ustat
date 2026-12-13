@@ -99,6 +99,10 @@ a = Analysis(
         "psutil",
         "loguru",
         "simpleeval",
+        "scikit_posthocs",
+        "semopy",
+        "matplotlib",
+        "seaborn",
     ]
     # Compiled code importing its own siblings is invisible to PyInstaller's
     # bytecode scan. pyreadstat's extension imports _readstat_writer at load
@@ -106,9 +110,11 @@ a = Analysis(
     # workflow's `--self-check` step is what finds the next one.
     + collect_submodules("pyreadstat"),
     excludes=[
+        # matplotlib and PIL are intentionally NOT excluded: scikit_posthocs
+        # imports matplotlib/seaborn at package import time (via _plotting),
+        # and matplotlib + pdfplumber both require PIL. desktop_main.py forces
+        # MPLBACKEND=Agg so tkinter stays excluded safely.
         "tkinter",
-        "matplotlib",
-        "PIL",
         "IPython",
         "notebook",
         "pytest",
