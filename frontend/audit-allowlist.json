@@ -16,14 +16,12 @@
       "severity": "critical",
       "title": "MapLibre GL JS: XSS Sanitizer Bypass in DOM.sanitize() via Live NamedNodeMap Removal Skip",
       "reachedVia": "plotly.js bundles maplibre-gl for its map trace types",
-      "reviewBy": "2026-12-10",
+      "reviewBy": "2027-03-15",
       "why": [
-        "No fixed version exists to upgrade to: the advisory range is <=6.4.0,",
-        "which covers every maplibre-gl release, so this cannot be patched by",
-        "moving forward. npm's suggested 'fix' is a downgrade of plotly.js from",
-        "3.4.0 to 2.34.0, which does not patch anything; it removes maplibre-gl",
-        "because plotly 2.x bundled mapbox-gl instead, at the cost of a major",
-        "version regression across every chart in the app.",
+        "Fixed maplibre-gl (>=5.24.1 / >=6.4.1) requires a major upgrade of",
+        "plotly.js from 3.x to 4.x (plotly.js 3.7.0 still depends on",
+        "maplibre-gl ^4.7.1), which carries breaking chart/API changes across",
+        "the app and needs dedicated verification before migrating.",
         "",
         "The vulnerable code is unreachable here. The advisory is an XSS bypass",
         "in maplibre's DOM.sanitize(), which only runs once a map is",
@@ -31,8 +29,8 @@
         "scattermapbox, choroplethmapbox, scattermap, densitymap or choroplethmap",
         "anywhere in frontend/src, so maplibre is bundled but never constructed.",
         "",
-        "Revisit when plotly.js ships a maplibre-gl above the advisory range, or",
-        "if a map trace is ever added to the app, whichever comes first."
+        "Re-verified 2026-12-13. Revisit when migrating to plotly.js 4.x, or if",
+        "a map trace is ever added to the app, whichever comes first."
       ]
     }
   ]

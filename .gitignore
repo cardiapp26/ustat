@@ -33,11 +33,11 @@ backend/sessions/
 *.sav
 *.dta
 *.zip
-# The one CSV that is not user data: a fixed-seed synthetic fixture generated
-# by qa/models_audit/generate_dataset.py (see its README -- "no patient
-# data"). qa/parity/ttest.json points the parity tests at it, so it has to be
-# in the checkout or CI fails with FileNotFoundError on every push.
+# Synthetic fixed-seed CSV fixtures (no patient data) referenced directly by
+# backend tests; they must live in the checkout so CI does not fail with
+# FileNotFoundError on every push.
 !qa/models_audit/dataset.csv
+!qa/full_walkthrough_100x40/dataset.csv
 
 # OS
 .DS_Store
